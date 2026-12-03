@@ -23,8 +23,7 @@ export function buildAboutScreen(ctx) {
   const state = ctx.state;
 
   const screen = el(`<section class="screen" data-screen="about">
-    <header class="app-bar">
-      <span class="app-emblem" aria-hidden="true">${icon("info")}</span>
+    <header class="app-bar" data-lead="none">
       <h1 class="app-bar-title">${escapeHtml(t("aboutTitle"))}</h1>
     </header>
 

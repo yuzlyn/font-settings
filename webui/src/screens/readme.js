@@ -27,8 +27,7 @@ function section(titleKey, bodyHtml) {
 
 export function buildReadmeScreen(ctx) {
   const screen = el(`<section class="screen" data-screen="readme">
-    <header class="app-bar">
-      <span class="app-emblem" aria-hidden="true">${icon("menu_book")}</span>
+    <header class="app-bar" data-lead="none">
       <h1 class="app-bar-title">${escapeHtml(t("navIntro"))}</h1>
     </header>
 

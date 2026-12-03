@@ -463,6 +463,12 @@ button {
   box-shadow: 0 1px 0 var(--md-sys-color-outline-variant);
 }
 
+/* Bars that begin with the title (no emblem, no back button) put it on the
+   16dp content margin instead of hugging the edge. */
+.app-bar[data-lead="none"] {
+  padding-inline-start: var(--sp-3);
+}
+
 .app-bar-title {
   margin: 0;
   padding-inline: var(--sp-1);

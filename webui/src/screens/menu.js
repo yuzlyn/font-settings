@@ -27,8 +27,7 @@ export function buildMenuScreen(ctx) {
   const state = ctx.state;
 
   const screen = el(`<section class="screen" data-screen="menu">
-    <header class="app-bar" data-app-bar>
-      <span class="app-emblem" aria-hidden="true">${icon("text_fields")}</span>
+    <header class="app-bar" data-app-bar data-lead="none">
       <h1 class="app-bar-title">${escapeHtml(t("appTitle"))}</h1>
       <span class="spacer"></span>
       <button class="icon-btn" type="button" data-exit aria-label="${escapeHtml(t("exitWebui"))}">
