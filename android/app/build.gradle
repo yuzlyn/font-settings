@@ -8,7 +8,7 @@ android {
         applicationId "io.github.yuzlyn.fontsettings"
         minSdk 26
         targetSdk 37
-        versionCode 4
+        versionCode 8
         versionName "1.2.0"
     }
 

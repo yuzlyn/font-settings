@@ -2,7 +2,7 @@
 <adaptive-icon xmlns:android="http://schemas.android.com/apk/res/android">
     <background android:drawable="@color/ic_launcher_background" />
     <foreground android:drawable="@drawable/ic_launcher_foreground" />
-    <!-- 不声明 monochrome：一旦提供单色层，系统「主题图标」会接管配色，
-         深绿底与柠檬点会被壁纸色替换，只剩一个反色的 T（正是装机和设计稿
-         不一致的原因）。需要主题图标时再加回 @drawable/ic_launcher_monochrome。 -->
+    <!-- 莫奈取色：提供单色层后，开启「主题图标」时系统会用壁纸配色重绘整块
+         字版（T 为挖空），关闭时仍使用上面设计好的深绿+薄荷+柠檬配色。 -->
+    <monochrome android:drawable="@drawable/ic_launcher_monochrome" />
 </adaptive-icon>

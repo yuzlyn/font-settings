@@ -1,20 +1,14 @@
 <?xml version="1.0" encoding="utf-8"?>
-<!-- Themed-icon silhouette (currently unused: no <monochrome> in the adaptive
-     icon, so the designed colours are never replaced). Same geometry with the
-     extra 4dp inset the system applies to monochrome layers. -->
+<!-- 莫奈/主题图标层：与彩色版完全同构 —— 倾斜字版 + 挖空 T + 右上强调点，
+     只是整层会被系统按壁纸染成同一个颜色。因此开启主题图标后，形状、比例、
+     点位不变，只有配色随壁纸变化。 -->
 <vector xmlns:android="http://schemas.android.com/apk/res/android"
     android:width="108dp"
     android:height="108dp"
     android:viewportWidth="108"
     android:viewportHeight="108">
     <path
-        android:pathData="M44,45 L64,45"
-        android:strokeColor="#FFFFFFFF"
-        android:strokeWidth="9"
-        android:strokeLineCap="round" />
-    <path
-        android:pathData="M54,45 L54,67"
-        android:strokeColor="#FFFFFFFF"
-        android:strokeWidth="9"
-        android:strokeLineCap="round" />
+        android:fillColor="#FFFFFFFF"
+        android:fillType="evenOdd"
+        android:pathData="M44.37,33.02 L58.27,31.31 A15,15 0 0 1 74.98,44.37 L76.69,58.27 A15,15 0 0 1 63.63,74.98 L49.73,76.69 A15,15 0 0 1 33.02,63.63 L31.31,49.73 A15,15 0 0 1 44.37,33.02 Z M47.50,39.50 H60.50 A4.5,4.5 0 0 1 60.50,48.50 H58.50 V67.50 A4.5,4.5 0 0 1 49.50,67.50 V48.50 H47.50 A4.5,4.5 0 0 1 47.50,39.50 Z M75,33 m-4,0 a4,4 0 1,0 8,0 a4,4 0 1,0 -8,0" />
 </vector>
