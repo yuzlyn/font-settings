@@ -1,25 +1,52 @@
 #!/system/bin/sh
 # CGI executor for the module's local WebUI server (busybox httpd).
-# Reads a shell command from the POST body, runs it as root, and replies
-# with "<exit code>\n<combined output>". The server binds to 127.0.0.1 only.
-
-printf 'HTTP/1.1 200 OK\r\n'
-printf 'Content-Type: text/plain; charset=utf-8\r\n'
-printf 'Access-Control-Allow-Origin: *\r\n'
-printf 'Cache-Control: no-store\r\n\r\n'
+#
+# Reads a shell command from the POST body, checks it against the whitelist in
+# validate.awk, and only then runs it as root. Replies with
+# "<exit code>\n<combined output>". The server binds to 127.0.0.1 only, but any
+# app on the device can reach loopback, so the whitelist is what keeps this
+# endpoint from being a general-purpose root shell.
 
 length="${CONTENT_LENGTH:-0}"
 case "$length" in
   ''|*[!0-9]*) length=0 ;;
 esac
+case "$length" in
+  [0-9][0-9][0-9][0-9][0-9][0-9][0-9]*) length=1000000 ;;
+esac
 
 command="$(dd bs=1 count="$length" 2>/dev/null)"
+
+reply() {
+  printf 'HTTP/1.1 %s\r\n' "$1"
+  printf 'Content-Type: text/plain; charset=utf-8\r\n'
+  printf 'Access-Control-Allow-Origin: *\r\n'
+  printf 'Cache-Control: no-store\r\n\r\n'
+  printf '%s\n' "$2"
+}
+
 case "$command" in
   *[![:space:]]*) ;;
-  *) printf '1\nempty command\n'; exit 0 ;;
+  *) reply '200 OK' '1
+empty command'; exit 0 ;;
 esac
+
+# Fail closed: a missing or broken validator rejects everything. busybox httpd
+# runs CGI scripts with the cgi-bin directory as cwd and a bare `$0`, so the
+# validator is resolved relative to the script when there is no path in $0.
+case "$0" in
+  */*) validator="${0%/*}/validate.awk" ;;
+  *) validator="./validate.awk" ;;
+esac
+verdict="$(printf '%s' "$command" | awk -f "$validator" 2>/dev/null)"
+if [ "$verdict" != "OK" ]; then
+  reply '403 Forbidden' '1
+command not permitted'
+  exit 0
+fi
 
 output="$(sh -c "$command" 2>&1)"
 code=$?
-printf '%s\n%s\n' "$code" "$output"
+reply '200 OK' "$code
+$output"
 exit 0

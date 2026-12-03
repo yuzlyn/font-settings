@@ -6,6 +6,11 @@
   "use strict";
 
   const SFNT_SIGNATURES = new Set([0x00010000, 0x4f54544f, 0x74727565, 0x74797031]);
+  // 'ttcf': a collection of faces sharing one table pool. Android ships its CJK
+  // fonts this way, so an uploaded .ttc has to be split into one standalone
+  // face before the module can mount it.
+  const TTC_SIGNATURE = 0x74746366;
+  const MAX_TTC_FACES = 128;
 
   // Neutral ASCII stays with the Latin font. CJK punctuation stays with the
   // Chinese font, so a mixed-script font cannot take over the other role.
@@ -19,7 +24,6 @@
     [0xab30, 0xab6f],
     [0xfb00, 0xfb06],
     [0xfe20, 0xfe2f],
-    [0xff01, 0xff5e],
     [0x10780, 0x107bf],
     [0x1d400, 0x1d7ff],
     [0x1df00, 0x1dfff],
@@ -91,18 +95,23 @@
     for (let index = 0; index < 4; index += 1) view.setUint8(offset + index, tag.charCodeAt(index));
   }
 
-  function parseSfnt(bytes) {
-    if (bytes.byteLength < 12) fail("font_isolation_failed");
+  /**
+   * Reads one face's table directory. `base` is 0 for a standalone font and the
+   * face offset inside a .ttc; table offsets in a collection stay absolute, so
+   * the same record walk works for both.
+   */
+  function parseFace(bytes, base) {
+    if (base < 0 || bytes.byteLength - base < 12) fail("font_isolation_failed");
     const view = new DataView(bytes.buffer, bytes.byteOffset, bytes.byteLength);
-    if (!SFNT_SIGNATURES.has(view.getUint32(0, false))) fail("font_isolation_failed");
-    const tableCount = view.getUint16(4, false);
-    if (!tableCount || tableCount > 512 || 12 + tableCount * 16 > bytes.byteLength) {
+    if (!SFNT_SIGNATURES.has(view.getUint32(base, false))) fail("font_isolation_failed");
+    const tableCount = view.getUint16(base + 4, false);
+    if (!tableCount || tableCount > 512 || base + 12 + tableCount * 16 > bytes.byteLength) {
       fail("font_isolation_failed");
     }
 
     const tables = [];
     for (let index = 0; index < tableCount; index += 1) {
-      const recordOffset = 12 + index * 16;
+      const recordOffset = base + 12 + index * 16;
       const offset = view.getUint32(recordOffset + 8, false);
       const length = view.getUint32(recordOffset + 12, false);
       if (offset > bytes.byteLength || length > bytes.byteLength - offset) fail("font_isolation_failed");
@@ -113,6 +122,73 @@
       });
     }
     return { tables };
+  }
+
+  /** Face offsets of a .ttc, in the order the collection lists them. */
+  function collectionFaces(bytes) {
+    const view = new DataView(bytes.buffer, bytes.byteOffset, bytes.byteLength);
+    const count = view.getUint32(8, false);
+    if (!count || count > MAX_TTC_FACES) fail("font_isolation_failed");
+    if (12 + count * 4 > bytes.byteLength) fail("font_isolation_failed");
+    const faces = [];
+    for (let index = 0; index < count; index += 1) {
+      const offset = view.getUint32(12 + index * 4, false);
+      if (offset < 12 || bytes.byteLength - offset < 12) fail("font_isolation_failed");
+      faces.push(offset);
+    }
+    return faces;
+  }
+
+  function decodeUtf16Be(view, start, length) {
+    let text = "";
+    for (let offset = 0; offset + 1 < length; offset += 2) {
+      text += String.fromCharCode(view.getUint16(start + offset, false));
+    }
+    return text;
+  }
+
+  /** Family + full name of a face, English records only. */
+  function faceLabel(bytes, base) {
+    const { tables } = parseFace(bytes, base);
+    const table = tables.find((entry) => entry.tag === "name");
+    if (!table || table.bytes.byteLength < 6) return "";
+    const view = new DataView(table.bytes.buffer, table.bytes.byteOffset, table.bytes.byteLength);
+    const count = view.getUint16(2, false);
+    const strings = view.getUint16(4, false);
+    let label = "";
+    for (let index = 0; index < Math.min(count, 256); index += 1) {
+      const record = 6 + index * 12;
+      if (record + 12 > table.bytes.byteLength) break;
+      const platform = view.getUint16(record, false);
+      const encoding = view.getUint16(record + 2, false);
+      const language = view.getUint16(record + 4, false);
+      const nameId = view.getUint16(record + 6, false);
+      const length = view.getUint16(record + 8, false);
+      const offset = view.getUint16(record + 10, false);
+      if (nameId !== 1 && nameId !== 4) continue;
+      if (platform === 3 && encoding !== 1 && encoding !== 10) continue;
+      if (platform !== 1 && platform !== 3) continue;
+      if (platform === 3 && language !== 0x409) continue;
+      const start = strings + offset;
+      if (start < 0 || length <= 0 || start + length > table.bytes.byteLength) continue;
+      label += " " + (platform === 3
+        ? decodeUtf16Be(view, start, length)
+        : String.fromCharCode(...table.bytes.subarray(start, start + length)));
+    }
+    return label.trim();
+  }
+
+  /** Picks the face matching the UI language: SC/GB, TC/HK, else the first. */
+  function pickFace(bytes, faces, prefer) {
+    if (faces.length < 2 || !prefer) return 0;
+    const patterns = prefer === "tc"
+      ? [/\bTC\b/i, /Traditional/i, /\bHK\b/i]
+      : [/\bSC\b/i, /Simplified/i, /\bGB\b/i];
+    for (let index = 0; index < faces.length; index += 1) {
+      const label = faceLabel(bytes, faces[index]);
+      if (patterns.some((pattern) => pattern.test(label))) return index;
+    }
+    return 0;
   }
 
   function isUnicodeRecord(platform, encoding) {
@@ -453,8 +529,8 @@
     return output;
   }
 
-  function rebuildSfnt(source, role) {
-    const { tables } = parseSfnt(source);
+  function rebuildSfnt(source, role, base) {
+    const { tables } = parseFace(source, base || 0);
     const cmap = tables.find((table) => table.tag === "cmap");
     const head = tables.find((table) => table.tag === "head");
     if (!cmap) fail("font_cmap_missing");
@@ -472,7 +548,7 @@
     }
 
     const output = new Uint8Array(outputLength);
-    output.set(source.subarray(0, 12), 0);
+    output.set(source.subarray(base || 0, (base || 0) + 12), 0);
     const outputView = new DataView(output.buffer);
     tables.forEach((table, index) => {
       const recordOffset = 12 + index * 16;
@@ -488,9 +564,21 @@
     return output;
   }
 
-  function isolateFont(input, role) {
+  function isolateFont(input, role, options) {
     if (role !== "chinese" && role !== "western") fail("invalid_role");
-    return rebuildSfnt(asBytes(input), role);
+    const bytes = asBytes(input);
+    const view = new DataView(bytes.buffer, bytes.byteOffset, bytes.byteLength);
+    if (bytes.byteLength >= 12 && view.getUint32(0, false) === TTC_SIGNATURE) {
+      const faces = collectionFaces(bytes);
+      let index = 0;
+      if (role === "chinese" && faces.length > 1) {
+        const language = String((options && options.language) || "").toLowerCase();
+        const prefer = /^zh-(tw|hk|mo|hant)/.test(language) ? "tc" : "sc";
+        index = pickFace(bytes, faces, prefer);
+      }
+      return rebuildSfnt(bytes, role, faces[index]);
+    }
+    return rebuildSfnt(bytes, role, 0);
   }
 
   return { CJK_RANGES, LATIN_RANGES, isolateFont, scaleFont, shouldRemove };

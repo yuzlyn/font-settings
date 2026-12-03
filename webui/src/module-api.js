@@ -211,11 +211,18 @@ function readTag(view, offset) {
   );
 }
 
-/** Validates an SFNT font and reports whether it carries a `wght` axis. */
-export async function inspectFont(file, { allowOpenType = false } = {}) {
+/**
+ * Validates an SFNT font and reports whether it carries a `wght` axis.
+ * Accepts standalone TrueType, OpenType/CFF and `.ttc` collections; for a
+ * collection the first face's table directory is inspected.
+ */
+export async function inspectFont(file, { allowCollections = true } = {}) {
   const lowerName = String(file.name || "").toLowerCase();
-  const validExtension = lowerName.endsWith(".ttf") || (allowOpenType && lowerName.endsWith(".otf"));
-  if (!validExtension) throw new Error(allowOpenType ? "chooseTtfOrOtfError" : "chooseTtfError");
+  const extension = (/\.([a-z0-9]+)$/.exec(lowerName) || [])[1] || "";
+  const allowed = allowCollections ? ["ttf", "otf", "ttc"] : ["ttf", "otf"];
+  if (!allowed.includes(extension)) {
+    throw new Error(allowCollections ? "chooseFontError" : "chooseTtfOrOtfError");
+  }
   if (file.size <= 0 || file.size > MAX_FONT_BYTES) throw new Error("fontSizeError");
 
   const headerBuffer = await file.slice(0, Math.min(file.size, 256 * 1024)).arrayBuffer();
@@ -224,17 +231,25 @@ export async function inspectFont(file, { allowOpenType = false } = {}) {
 
   const signature = view.getUint32(0, false);
   const accepted = new Set([0x00010000, 0x4f54544f, 0x74727565, 0x74797031]);
-  if (!accepted.has(signature)) throw new Error("invalidSfnt");
+  const collection = signature === 0x74746366;
+  let base = 0;
+  if (collection) {
+    const faces = view.getUint32(8, false);
+    if (!faces || faces > 128 || view.byteLength < 16) throw new Error("invalidSfnt");
+    base = view.getUint32(12, false);
+    if (base > view.byteLength - 12) throw new Error("invalidSfnt");
+  }
+  if (!accepted.has(view.getUint32(base, false))) throw new Error("invalidSfnt");
 
-  const tableCount = view.getUint16(4, false);
-  const directorySize = 12 + tableCount * 16;
+  const tableCount = view.getUint16(base + 4, false);
+  const directorySize = base + 12 + tableCount * 16;
   if (tableCount === 0 || tableCount > 512 || directorySize > view.byteLength) {
     throw new Error("invalidTableDirectory");
   }
 
   let fvar = null;
   for (let index = 0; index < tableCount; index += 1) {
-    const offset = 12 + index * 16;
+    const offset = base + 12 + index * 16;
     if (readTag(view, offset) === "fvar") {
       fvar = { offset: view.getUint32(offset + 8, false), length: view.getUint32(offset + 12, false) };
       break;
@@ -256,12 +271,12 @@ export async function inspectFont(file, { allowOpenType = false } = {}) {
     }
   }
 
-  return { variableWeight: axes.includes("wght") };
+  return { variableWeight: axes.includes("wght"), collection };
 }
 
 /** Uploads a font file for a role, isolating its glyph coverage first. */
 export async function uploadRoleFont(role, file, { onProgress, slotName } = {}) {
-  const info = await inspectFont(file, { allowOpenType: role === "emoji" });
+  const info = await inspectFont(file, { allowCollections: role !== "emoji" });
   const isolation = globalThis.FontRoleIsolation;
   let bytes = new Uint8Array(await file.arrayBuffer());
   if (role === "emoji") {
@@ -269,7 +284,7 @@ export async function uploadRoleFont(role, file, { onProgress, slotName } = {}) 
     return { variable: false };
   }
   if (!isolation) throw new Error("fontIsolationFailed");
-  bytes = isolation.isolateFont(bytes, role);
+  bytes = isolation.isolateFont(bytes, role, { language: document.documentElement.lang });
   await uploadBytes(role, bytes, info.variableWeight ? 1 : 0, utf8ToBase64(file.name), slotName, onProgress);
   return { variable: info.variableWeight };
 }
@@ -277,14 +292,14 @@ export async function uploadRoleFont(role, file, { onProgress, slotName } = {}) 
 /** Uploads raw bytes that were read from the device filesystem. */
 export async function uploadRoleBytes(role, name, bytes, { onProgress, slotName } = {}) {
   const file = memoryFile(name, bytes);
-  const info = await inspectFont(file, { allowOpenType: role === "emoji" });
+  const info = await inspectFont(file, { allowCollections: role !== "emoji" });
   const isolation = globalThis.FontRoleIsolation;
   if (role === "emoji") {
     await uploadBytes("emoji", bytes, 0, utf8ToBase64(name), null, onProgress);
     return { variable: false };
   }
   if (!isolation) throw new Error("fontIsolationFailed");
-  const isolated = isolation.isolateFont(bytes, role);
+  const isolated = isolation.isolateFont(bytes, role, { language: document.documentElement.lang });
   await uploadBytes(role, isolated, info.variableWeight ? 1 : 0, utf8ToBase64(name), slotName, onProgress);
   return { variable: info.variableWeight };
 }

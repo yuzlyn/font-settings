@@ -104,10 +104,21 @@ migrate_role() {
 next_slot() {
   role="$1"
   role_paths "$role"
+  list="$DATA_DIR/$role.list"
   n=1
   while [ "$n" -le 8 ]; do
     candidate="${ROLE_PREFIX}-${n}.ttf"
-    [ -e "$SYSTEM_FONT_DIR/$candidate" ] || { echo "$candidate"; return 0; }
+    if [ ! -e "$SYSTEM_FONT_DIR/$candidate" ]; then
+      echo "$candidate"
+      return 0
+    fi
+    # A slot file no chain entry points at is a leftover from an interrupted
+    # upload. Reuse it instead of reporting the chain as full while half the
+    # slots hold nothing.
+    if [ ! -f "$list" ] || ! grep -q "^$candidate " "$list" 2>/dev/null; then
+      echo "$candidate"
+      return 0
+    fi
     n=$((n + 1))
   done
   return 1

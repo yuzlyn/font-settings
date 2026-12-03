@@ -433,7 +433,7 @@ async function addFont(role) {
   const choice = await fontSourceDialog({ recent });
   if (!choice) return;
   if (choice.type === "file") {
-    const picked = await requestFilePicker(".ttf,font/ttf");
+    const picked = await requestFilePicker(".ttf,.otf,.ttc,font/ttf,font/otf,font/collection");
     if (picked?.unavailable) {
       showMessage(t("pickerUnavailable"));
       const path = await pathDialog({ recent });
@@ -447,7 +447,9 @@ async function addFont(role) {
 }
 
 async function replaceFont(role, font) {
-  const picked = await requestFilePicker(role === "emoji" ? ".ttf,.otf,font/ttf,font/otf" : ".ttf,font/ttf");
+  const picked = await requestFilePicker(role === "emoji"
+    ? ".ttf,.otf,font/ttf,font/otf"
+    : ".ttf,.otf,.ttc,font/ttf,font/otf,font/collection");
   if (picked?.unavailable) {
     showMessage(t("pickerUnavailable"));
     const path = await pathDialog({ recent: await getRecentPaths() });
