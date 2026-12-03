@@ -47,23 +47,39 @@
   --md-sys-shape-4xl: 48px;
   --md-sys-shape-full: 9999px;
 
-  /* Spacing — 8dp grid with 4dp half steps. */
-  --sp-1: 4px;
-  --sp-2: 8px;
-  --sp-3: 12px;
-  --sp-4: 16px;
-  --sp-5: 20px;
-  --sp-6: 24px;
-  --sp-8: 32px;
-  --sp-10: 40px;
+  /* ---- Scaling -----------------------------------------------------------
+     One knob, four responses. The host app injects --font-scale from the
+     system font size (1.0 when it cannot); the browser keeps 1.0 and lets rem
+     follow the user's default font size. Text follows the setting 1:1, icons
+     at 70%, rhythm (spacing) at 45%, and containers/radii not at all — bigger
+     text must not inflate every box, or the layout breaks before the text
+     becomes readable. */
+  --font-scale: 1;
+  --type-scale: var(--font-scale);
+  --icon-scale: calc(1 + (var(--font-scale) - 1) * 0.7);
+  --space-scale: calc(1 + (var(--font-scale) - 1) * 0.45);
+
+  /* Spacing — 8dp grid with 4dp half steps, on the gentler rhythm curve. */
+  --sp-1: calc(4px * var(--space-scale));
+  --sp-2: calc(8px * var(--space-scale));
+  --sp-3: calc(12px * var(--space-scale));
+  --sp-4: calc(16px * var(--space-scale));
+  --sp-5: calc(20px * var(--space-scale));
+  --sp-6: calc(24px * var(--space-scale));
+  --sp-8: calc(32px * var(--space-scale));
+  --sp-10: calc(40px * var(--space-scale));
 
   /* Layout */
-  --app-width: 412px;
+  /* Fluid on phones: the system display-size setting can make the logical
+     viewport anything from ~320dp to ~560dp wide, so a fixed 412px column
+     would leave dead margins on larger settings. Capped at 560px, which is
+     exactly the content column the >=600px breakpoint uses. */
+  --app-width: min(100%, 560px);
   --app-gutter: 16px;
   --app-bar-height: 64px;
   --nav-bar-height: 80px;
-  --safe-bottom: env(safe-area-inset-bottom, 0px);
-  --safe-top: env(safe-area-inset-top, 0px);
+  --safe-bottom: var(--inset-bottom, env(safe-area-inset-bottom, 0px));
+  --safe-top: var(--inset-top, env(safe-area-inset-top, 0px));
 
   /* Typeface */
   --font-brand: "Roboto Flex", "Noto Sans CJK SC", "Noto Sans SC", system-ui, sans-serif;
@@ -188,7 +204,7 @@ body {
   background-color: var(--md-sys-color-surface-dim);
   color: var(--md-sys-color-on-surface);
   font-family: var(--font-plain);
-  font-size: 16px;
+  font-size: calc(16px * var(--type-scale));
   line-height: 1.5;
   overscroll-behavior: none;
   -webkit-font-smoothing: antialiased;
@@ -212,62 +228,62 @@ button {
 /* -------------------------------------------------------------- typography */
 .t-display {
   font-family: var(--font-brand);
-  font-size: 34px;
+  font-size: calc(34px * var(--type-scale));
   font-weight: 700;
-  line-height: 40px;
+  line-height: calc(40px * var(--type-scale));
   letter-spacing: -0.3px;
   font-variation-settings: "wght" 700, "opsz" 32;
 }
 
 .t-headline {
   font-family: var(--font-brand);
-  font-size: 28px;
+  font-size: calc(28px * var(--type-scale));
   font-weight: 700;
-  line-height: 36px;
+  line-height: calc(36px * var(--type-scale));
   letter-spacing: -0.2px;
   font-variation-settings: "wght" 700, "opsz" 28;
 }
 
 .t-headline-small {
   font-family: var(--font-brand);
-  font-size: 22px;
+  font-size: calc(22px * var(--type-scale));
   font-weight: 600;
-  line-height: 28px;
+  line-height: calc(28px * var(--type-scale));
   font-variation-settings: "wght" 600, "opsz" 24;
 }
 
 .t-title {
   font-family: var(--font-brand);
-  font-size: 16px;
+  font-size: calc(16px * var(--type-scale));
   font-weight: 600;
-  line-height: 24px;
+  line-height: calc(24px * var(--type-scale));
   letter-spacing: 0.1px;
   font-variation-settings: "wght" 600, "opsz" 16;
 }
 
 .t-body {
   font-family: var(--font-plain);
-  font-size: 15px;
+  font-size: calc(15px * var(--type-scale));
   font-weight: 400;
-  line-height: 22px;
+  line-height: calc(22px * var(--type-scale));
   letter-spacing: 0.15px;
   color: var(--md-sys-color-on-surface-variant);
 }
 
 .t-support {
   font-family: var(--font-plain);
-  font-size: 13px;
+  font-size: calc(13px * var(--type-scale));
   font-weight: 400;
-  line-height: 20px;
+  line-height: calc(20px * var(--type-scale));
   letter-spacing: 0.2px;
   color: var(--md-sys-color-on-surface-variant);
 }
 
 .t-label {
   font-family: var(--font-brand);
-  font-size: 13px;
+  font-size: calc(13px * var(--type-scale));
   font-weight: 600;
-  line-height: 18px;
+  line-height: calc(18px * var(--type-scale));
   letter-spacing: 0.3px;
   font-variation-settings: "wght" 600, "opsz" 14;
 }
@@ -298,7 +314,7 @@ button {
 /* ------------------------------------------------------------------- icons */
 .icon {
   font-family: "Material Symbols Rounded";
-  font-size: 24px;
+  font-size: calc(24px * var(--icon-scale));
   font-weight: 400;
   font-style: normal;
   line-height: 1;
@@ -320,7 +336,7 @@ button {
 }
 
 .icon--sm {
-  font-size: 20px;
+  font-size: calc(20px * var(--type-scale));
   font-variation-settings: "FILL" 0, "wght" 400, "GRAD" 0, "opsz" 20;
 }
 
@@ -335,6 +351,10 @@ button {
   height: 100dvh;
   margin: 0 auto;
   overflow: hidden;
+  /* Edge-to-edge: the surface paints the status-bar band itself and pushes
+     its children below it. The bottom inset is handled by .nav-bar/.sheet so
+     the surface colour still runs under the gesture pill. */
+  padding-top: var(--safe-top);
   background-color: var(--md-sys-color-surface);
 }
 
@@ -433,9 +453,9 @@ button {
   margin: 0;
   padding-inline: var(--sp-1);
   font-family: var(--font-brand);
-  font-size: 20px;
+  font-size: calc(20px * var(--type-scale));
   font-weight: 700;
-  line-height: 28px;
+  line-height: calc(28px * var(--type-scale));
   font-variation-settings: "wght" 700, "opsz" 20;
   opacity: 0;
   transform: translateY(4px);
@@ -472,7 +492,7 @@ button {
 }
 
 .app-bar .app-emblem .icon {
-  font-size: 22px;
+  font-size: calc(22px * var(--type-scale));
   font-variation-settings: "FILL" 1, "wght" 500, "GRAD" 0, "opsz" 24;
 }
 
@@ -558,13 +578,13 @@ button {
   display: inline-flex;
   align-items: center;
   gap: 6px;
-  height: 32px;
-  padding: 0 12px;
+  min-height: calc(32px * var(--space-scale));
+  padding: 3px 12px;
   border-radius: var(--md-sys-shape-s);
   background-color: var(--md-sys-color-surface-container-high);
   color: var(--md-sys-color-on-surface-variant);
   font-family: var(--font-brand);
-  font-size: 13px;
+  font-size: calc(13px * var(--type-scale));
   font-weight: 600;
   letter-spacing: 0.2px;
   white-space: nowrap;
@@ -577,7 +597,7 @@ button {
 }
 
 .chip .icon {
-  font-size: 18px;
+  font-size: calc(18px * var(--type-scale));
 }
 
 .chip[data-tone="primary"] {
@@ -652,7 +672,7 @@ button {
   padding-inline: var(--sp-1);
   color: var(--md-sys-color-on-surface-variant);
   font-family: var(--font-brand);
-  font-size: 13px;
+  font-size: calc(13px * var(--type-scale));
   font-weight: 700;
   letter-spacing: 0.6px;
   text-transform: uppercase;
@@ -671,7 +691,7 @@ button {
   align-items: center;
   gap: var(--sp-4);
   width: 100%;
-  min-height: 68px;
+  min-height: calc(68px * var(--space-scale));
   padding: var(--sp-3) var(--sp-3) var(--sp-3) var(--sp-4);
   border-radius: var(--md-sys-shape-s);
   background-color: var(--md-sys-color-surface-container-low);
@@ -718,7 +738,7 @@ button {
 }
 
 .list-leading .icon {
-  font-size: 22px;
+  font-size: calc(22px * var(--type-scale));
 }
 
 .list-item[data-tone="primary"] .list-leading {
@@ -736,9 +756,9 @@ button {
 
 .list-headline {
   font-family: var(--font-brand);
-  font-size: 16px;
+  font-size: calc(16px * var(--type-scale));
   font-weight: 600;
-  line-height: 24px;
+  line-height: calc(24px * var(--type-scale));
   letter-spacing: 0.1px;
   color: var(--md-sys-color-on-surface);
   overflow: hidden;
@@ -752,8 +772,8 @@ button {
 
 .list-supporting {
   font-family: var(--font-plain);
-  font-size: 13px;
-  line-height: 20px;
+  font-size: calc(13px * var(--type-scale));
+  line-height: calc(20px * var(--type-scale));
   color: var(--md-sys-color-on-surface-variant);
   display: -webkit-box;
   -webkit-line-clamp: 2;
@@ -792,19 +812,19 @@ button {
   gap: var(--sp-2);
   min-height: 132px;
   padding: var(--sp-5);
-  border-radius: var(--md-sys-shape-xl);
-  background-color: var(--md-sys-color-surface-container);
+  border-radius: var(--md-sys-shape-2xl);
+  background-color: var(--md-sys-color-surface-container-high);
 }
 
 .preview-sample {
   font-family: var(--font-plain);
-  font-size: 30px;
+  font-size: calc(30px * var(--type-scale));
   line-height: 1.35;
   letter-spacing: 0.02em;
   color: var(--md-sys-color-on-surface);
-  overflow: hidden;
-  text-overflow: ellipsis;
-  white-space: nowrap;
+  overflow-wrap: break-word;
+  text-wrap: balance;
+  white-space: normal;
 }
 
 .preview-caption {
@@ -891,7 +911,7 @@ button {
   background-color: var(--md-sys-color-secondary-container);
   color: var(--md-sys-color-on-secondary-container);
   font-family: var(--font-brand);
-  font-size: 13px;
+  font-size: calc(13px * var(--type-scale));
   font-weight: 700;
   font-variation-settings: "wght" 700;
 }
@@ -906,9 +926,9 @@ button {
 
 .chain-name {
   font-family: var(--font-brand);
-  font-size: 15px;
+  font-size: calc(15px * var(--type-scale));
   font-weight: 600;
-  line-height: 22px;
+  line-height: calc(22px * var(--type-scale));
   color: var(--md-sys-color-on-surface);
   overflow: hidden;
   text-overflow: ellipsis;
@@ -917,8 +937,8 @@ button {
 
 .chain-meta {
   font-family: var(--font-plain);
-  font-size: 12px;
-  line-height: 18px;
+  font-size: calc(12px * var(--type-scale));
+  line-height: calc(18px * var(--type-scale));
   color: var(--md-sys-color-on-surface-variant);
 }
 
@@ -965,7 +985,7 @@ button {
 }
 
 .empty-state > .icon {
-  font-size: 40px;
+  font-size: calc(40px * var(--type-scale));
   color: var(--md-sys-color-primary);
   margin-bottom: var(--sp-1);
 }
@@ -981,11 +1001,11 @@ button {
   align-items: center;
   justify-content: center;
   gap: var(--sp-2);
-  min-height: 44px;
+  min-height: calc(44px * var(--space-scale));
   padding: 0 var(--sp-5);
   border-radius: var(--md-sys-shape-full);
   font-family: var(--font-brand);
-  font-size: 14px;
+  font-size: calc(14px * var(--type-scale));
   font-weight: 700;
   letter-spacing: 0.2px;
   font-variation-settings: "wght" 700, "opsz" 16;
@@ -1001,7 +1021,7 @@ button {
 }
 
 .btn .icon {
-  font-size: 20px;
+  font-size: calc(20px * var(--type-scale));
 }
 
 .btn[data-variant="filled"] {
@@ -1064,7 +1084,7 @@ button {
 }
 
 .fab .icon {
-  font-size: 26px;
+  font-size: calc(26px * var(--type-scale));
 }
 
 .fab[data-active="true"] {
@@ -1129,7 +1149,7 @@ button {
 }
 
 .switch-thumb .icon {
-  font-size: 16px;
+  font-size: calc(16px * var(--type-scale));
   opacity: 0;
   transition: opacity var(--md-sys-motion-duration-short) var(--md-sys-motion-easing-standard);
 }
@@ -1198,7 +1218,7 @@ button {
   background-color: var(--md-sys-color-secondary-container);
   color: var(--md-sys-color-on-secondary-container);
   font-family: var(--font-brand);
-  font-size: 16px;
+  font-size: calc(16px * var(--type-scale));
   font-weight: 700;
   font-variation-settings: "wght" 700, "opsz" 16;
   transition: transform var(--md-sys-motion-duration-fast-spatial)
@@ -1211,7 +1231,7 @@ button {
 }
 
 .value-chip .icon {
-  font-size: 18px;
+  font-size: calc(18px * var(--type-scale));
 }
 
 .value-chip .value-text {
@@ -1357,16 +1377,16 @@ button {
 
 .select-label {
   font-family: var(--font-plain);
-  font-size: 12px;
-  line-height: 16px;
+  font-size: calc(12px * var(--type-scale));
+  line-height: calc(16px * var(--type-scale));
   color: var(--md-sys-color-on-surface-variant);
 }
 
 .select-value {
   font-family: var(--font-brand);
-  font-size: 16px;
+  font-size: calc(16px * var(--type-scale));
   font-weight: 600;
-  line-height: 24px;
+  line-height: calc(24px * var(--type-scale));
   color: var(--md-sys-color-on-surface);
   overflow: hidden;
   text-overflow: ellipsis;
@@ -1474,9 +1494,9 @@ button {
 
 .option-label {
   font-family: var(--font-brand);
-  font-size: 15px;
+  font-size: calc(15px * var(--type-scale));
   font-weight: 600;
-  line-height: 22px;
+  line-height: calc(22px * var(--type-scale));
   overflow: hidden;
   text-overflow: ellipsis;
   white-space: nowrap;
@@ -1484,8 +1504,8 @@ button {
 
 .option-supporting {
   font-family: var(--font-plain);
-  font-size: 12px;
-  line-height: 18px;
+  font-size: calc(12px * var(--type-scale));
+  line-height: calc(18px * var(--type-scale));
   opacity: 0.72;
   overflow: hidden;
   text-overflow: ellipsis;
@@ -1493,7 +1513,7 @@ button {
 }
 
 .option-emoji {
-  font-size: 20px;
+  font-size: calc(20px * var(--type-scale));
   line-height: 1;
   width: 24px;
   text-align: center;
@@ -1597,7 +1617,7 @@ button {
   background-color: transparent;
   color: var(--md-sys-color-on-surface);
   font-family: var(--font-plain);
-  font-size: 15px;
+  font-size: calc(15px * var(--type-scale));
   outline: none;
   transition: border-color var(--md-sys-motion-duration-short) var(--md-sys-motion-easing-standard);
 }
@@ -1613,8 +1633,8 @@ button {
 }
 
 .field-error {
-  font-size: 12px;
-  line-height: 16px;
+  font-size: calc(12px * var(--type-scale));
+  line-height: calc(16px * var(--type-scale));
   color: var(--md-sys-color-error);
 }
 
@@ -1657,8 +1677,8 @@ button {
 
 .snackbar-text {
   font-family: var(--font-plain);
-  font-size: 14px;
-  line-height: 20px;
+  font-size: calc(14px * var(--type-scale));
+  line-height: calc(20px * var(--type-scale));
   min-width: 0;
 }
 
@@ -1669,7 +1689,7 @@ button {
   border-radius: var(--md-sys-shape-full);
   color: var(--md-sys-color-inverse-primary);
   font-family: var(--font-brand);
-  font-size: 14px;
+  font-size: calc(14px * var(--type-scale));
   font-weight: 700;
 }
 
@@ -1722,9 +1742,9 @@ button {
 
 .nav-label {
   font-family: var(--font-brand);
-  font-size: 12px;
+  font-size: calc(12px * var(--type-scale));
   font-weight: 600;
-  line-height: 16px;
+  line-height: calc(16px * var(--type-scale));
   letter-spacing: 0.2px;
   max-width: 100%;
   overflow: hidden;
@@ -1788,8 +1808,8 @@ button {
   position: relative;
   padding-inline-start: var(--sp-6);
   color: var(--md-sys-color-on-surface-variant);
-  font-size: 14px;
-  line-height: 22px;
+  font-size: calc(14px * var(--type-scale));
+  line-height: calc(22px * var(--type-scale));
 }
 
 .readme-list li::before {
@@ -1818,7 +1838,7 @@ button {
   background: none;
   color: var(--md-sys-color-primary);
   font-family: var(--font-brand);
-  font-size: 13px;
+  font-size: calc(13px * var(--type-scale));
   font-weight: 700;
 }
 
@@ -1842,8 +1862,8 @@ button {
   background-color: var(--md-sys-color-surface-container-high);
   color: var(--md-sys-color-on-surface);
   font-family: ui-monospace, "Cascadia Code", "SF Mono", monospace;
-  font-size: 12px;
-  line-height: 19px;
+  font-size: calc(12px * var(--type-scale));
+  line-height: calc(19px * var(--type-scale));
   white-space: pre-wrap;
   word-break: break-all;
 }
@@ -1857,7 +1877,7 @@ button {
 }
 
 .status-row > .icon {
-  font-size: 20px;
+  font-size: calc(20px * var(--type-scale));
   color: var(--md-sys-color-on-surface-variant);
   flex-shrink: 0;
 }
@@ -1880,7 +1900,7 @@ button {
 .status-value {
   margin-inline-start: auto;
   font-family: var(--font-brand);
-  font-size: 14px;
+  font-size: calc(14px * var(--type-scale));
   font-weight: 600;
   color: var(--md-sys-color-on-surface);
   text-align: end;
@@ -1902,7 +1922,7 @@ button {
   white-space: pre-wrap;
   word-break: break-all;
   font-family: ui-monospace, monospace;
-  font-size: 11px;
+  font-size: calc(11px * var(--type-scale));
 }
 
 .boot-progress {
@@ -1938,14 +1958,14 @@ button {
 
 /* ------------------------------------------------------------- responsive */
 /* Compact phones: tighter gutters and a slightly smaller hero. */
-@media (max-width: 380px) {
+@media (max-width: 23.75em) {
   :root {
     --app-gutter: 12px;
   }
 
   .t-headline {
-    font-size: 25px;
-    line-height: 32px;
+    font-size: calc(25px * var(--type-scale));
+    line-height: calc(32px * var(--type-scale));
   }
 
   .screen-content {
@@ -1953,36 +1973,84 @@ button {
   }
 }
 
-/* Large phones and foldables: cap the reading width instead of stretching. */
-@media (min-width: 600px) {
+/* Medium: the bottom bar becomes a navigation rail and the reading column
+   stops stretching. Same colour roles at every size, per M3's adaptive rules. */
+@media (min-width: 37.5em) {
   :root {
-    --app-width: 600px;
+    --app-width: 100%;
     --app-gutter: 24px;
+    --content-width: 640px;
+    --rail-width: 88px;
+  }
+
+  .app-surface {
+    flex-direction: row;
+    max-width: 100%;
+  }
+
+  .screen-stack {
+    flex: 1;
+    min-width: 0;
+  }
+
+  .nav-bar {
+    order: -1;
+    flex-direction: column;
+    justify-content: flex-start;
+    align-items: stretch;
+    gap: 6px;
+    width: var(--rail-width);
+    height: 100%;
+    padding: 12px 12px calc(12px + var(--safe-bottom));
+  }
+
+  /* A rail is scaffolding, not a per-screen affordance: it stays put while the
+     user is inside a role or readme screen. */
+  .nav-bar[data-visible="false"] {
+    display: flex;
+  }
+
+  .nav-item {
+    flex: 0 0 auto;
+    height: 64px;
+    gap: 2px;
+  }
+
+  .nav-indicator {
+    width: 56px;
+    height: 32px;
   }
 
   .screen-content {
     width: 100%;
-    max-width: 560px;
+    max-width: var(--content-width);
     margin-inline: auto;
+    padding-bottom: calc(48px + var(--safe-bottom));
   }
 
   /* Keep the top bar's controls on the same optical column as the content. */
   .app-bar {
-    padding-inline: calc((100% - 560px) / 2);
+    padding-inline: max(var(--app-gutter), calc((100% - var(--content-width)) / 2));
+  }
+
+  .fab {
+    right: max(var(--app-gutter), calc((100% - var(--content-width)) / 2));
+  }
+
+  .sheet {
+    max-width: min(560px, 100%);
   }
 }
 
-@media (min-width: 840px) {
+@media (min-width: 52.5em) {
   :root {
-    --app-width: 840px;
+    --content-width: 760px;
   }
 
-  .screen-content {
-    max-width: 720px;
-  }
-
-  .app-bar {
-    padding-inline: calc((100% - 720px) / 2);
+  /* Desktop gets a display step that is actually a display step. */
+  .t-display {
+    font-size: calc(40px * var(--type-scale));
+    line-height: calc(46px * var(--type-scale));
   }
 }
 

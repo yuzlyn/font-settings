@@ -58,6 +58,8 @@ public final class MainActivity extends Activity {
     private ValueCallback<Uri[]> fileCallback;
     private boolean usingLocalService;
     private boolean serviceFallbackTried;
+    private int insetTopPx;
+    private int insetBottomPx;
 
     @Override
     protected void onCreate(Bundle savedInstanceState) {
@@ -132,6 +134,10 @@ public final class MainActivity extends Activity {
             public void onPageFinished(WebView view, String url) {
                 view.setVisibility(View.VISIBLE);
                 loading.setVisibility(View.GONE);
+                // Insets and the font scale captured before the navigation
+                // belong to the previous document; re-apply both.
+                pushInsets();
+                pushFontScale();
             }
 
             @Override
@@ -187,7 +193,7 @@ public final class MainActivity extends Activity {
     private void applySystemBars() {
         boolean night = (getResources().getConfiguration().uiMode
                 & Configuration.UI_MODE_NIGHT_MASK) == Configuration.UI_MODE_NIGHT_YES;
-        int background = night ? 0xFF101014 : 0xFFFAFAFC;
+        int background = night ? 0xFF141317 : 0xFFFEF7FF;
         getWindow().setBackgroundDrawable(new ColorDrawable(background));
         root.setBackgroundColor(background);
         getWindow().setStatusBarColor(Color.TRANSPARENT);
@@ -208,15 +214,57 @@ public final class MainActivity extends Activity {
             // The platform already fits the content below the system bars.
             return;
         }
+        // Draw behind the bars and let the WebUI own the spacing, so the page
+        // background reaches the screen edges instead of leaving a dark band
+        // above the app bar and under the gesture pill.
         getWindow().setDecorFitsSystemWindows(false);
         root.setOnApplyWindowInsetsListener((view, insets) -> {
-            view.setPadding(
-                    insets.getSystemWindowInsetLeft(),
-                    insets.getSystemWindowInsetTop(),
-                    insets.getSystemWindowInsetRight(),
-                    insets.getSystemWindowInsetBottom());
+            // Stable insets: the keyboard opening must not push the bottom
+            // navigation up, it only shrinks the sheet above the IME.
+            insetTopPx = insets.getStableInsetTop();
+            insetBottomPx = insets.getStableInsetBottom();
+            pushInsets();
             return insets;
         });
+    }
+
+    /**
+     * The system font-size setting, handed to the page as a number. The WebUI
+     * multiplies text by it, icons and spacing by a gentler curve, so a larger
+     * system font grows the reading size without inflating every container.
+     * textZoom stays at 100 so the two mechanisms never stack.
+     */
+    private void pushFontScale() {
+        if (webView == null) {
+            return;
+        }
+        float scale = getResources().getConfiguration().fontScale;
+        if (scale < 0.85f) {
+            scale = 0.85f;
+        } else if (scale > 1.3f) {
+            scale = 1.3f;
+        }
+        // Trim trailing zeros so the JS literal stays tidy (1.15, not 1.1500001).
+        String value = String.format(java.util.Locale.US, "%.3f", scale)
+                .replaceAll("0+$", "").replaceAll("\\.$", "");
+        webView.evaluateJavascript(
+                "(function(){document.documentElement.style.setProperty('--font-scale','"
+                        + value + "');})()", null);
+    }
+
+    /** Hands the bar insets to the page as CSS pixels; the page owns layout. */
+    private void pushInsets() {
+        if (webView == null) {
+            return;
+        }
+        float density = getResources().getDisplayMetrics().density;
+        if (density <= 0f) {
+            density = 1f;
+        }
+        String js = "(function(){var s=document.documentElement.style;"
+                + "s.setProperty('--inset-top','" + (insetTopPx / density) + "px');"
+                + "s.setProperty('--inset-bottom','" + (insetBottomPx / density) + "px');})()";
+        webView.evaluateJavascript(js, null);
     }
 
     private void startBootstrap() {
@@ -457,6 +505,7 @@ public final class MainActivity extends Activity {
         super.onConfigurationChanged(newConfig);
         applySystemBars();
         applyWindowInsets();
+        pushFontScale();
     }
 
     @Override

@@ -7,10 +7,18 @@
     <meta http-equiv="Cache-Control" content="no-cache, no-store, must-revalidate">
     <title>字型設定</title>
     <link rel="icon" href="data:,">
-    <link rel="stylesheet" href="assets/fonts/fonts.css?v=2.5.3-a54d245b">
-    <link rel="stylesheet" href="styles.css?v=2.5.3-a54d245b">
-    <script src="vendor/material-kolor.js?v=2.5.3-a54d245b"></script>
-    <script src="font-isolation.js?v=2.5.3-a54d245b" defer></script>
+    <script>
+      // QA hook: ?fs=1.3 previews a system font scale without changing the
+      // device setting. The app injects the real value after load.
+      (function () {
+        var m = /[?&]fs=([0-9.]+)/.exec(location.search);
+        if (m) document.documentElement.style.setProperty("--font-scale", m[1]);
+      })();
+    </script>
+    <link rel="stylesheet" href="assets/fonts/fonts.css?v=2.5.3-f6002774">
+    <link rel="stylesheet" href="styles.css?v=2.5.3-f6002774">
+    <script src="vendor/material-kolor.js?v=2.5.3-f6002774"></script>
+    <script src="font-isolation.js?v=2.5.3-f6002774" defer></script>
     <script>
       // Bootstrap diagnostics: a WebView that cannot start the bundle used to
       // show a plain blank page. Report the reason both on screen and into a log
@@ -70,7 +78,7 @@
         }, 8000);
       })();
     </script>
-    <script defer src="app.js?v=2.5.3-a54d245b"></script>
+    <script defer src="app.js?v=2.5.3-f6002774"></script>
   </head>
   <body>
     <div class="app-surface">
