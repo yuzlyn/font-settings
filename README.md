@@ -1,7 +1,7 @@
 # Font Settings
 
 - 作者：**yuzlyn**
-- 版本：**v2.5.5**
+- 版本：**v2.5.6**
 - 模块 ID：`font-settings`
 
 这是一个适用于 Android 8.0+ 的通用 KernelSU 字体模块，不限定手机品牌或 ROM。模块提供离线 WebUI，中文与西文各自可上传多个 `.ttf` 字体并按顺序组成 font-family 回退链（缺字自动回退，支持拖拽排序），上传可变字体后可调节 `100`–`900` 字重，并可自订 Emoji（上传自己的 `.ttf/.otf`；自 v2.5.4 起不再内置 Emoji 套件）。所有替换均通过 KernelSU systemless mount 生效，不直接修改系统分区。
@@ -10,9 +10,11 @@
 
 ## 下载
 
-- [font-settings_v2.5.5_KSU.zip](https://github.com/yuzlyn/font-settings/releases/download/v2.5.5/font-settings_v2.5.5_KSU.zip)，`25,826,292` 字节，SHA-256：`44EF7C2CF2516E561E0D083045D09CBCEE1632D390A9BE00262C5F490B167A37`。
+- [font-settings_v2.5.6_KSU.zip](https://github.com/yuzlyn/font-settings/releases/download/v2.5.6/font-settings_v2.5.6_KSU.zip)，`25,826,292` 字节，SHA-256：`0C90804F7E83C894F39F5F6F8E799EAAECE65EBF657D0721AD48452BAD176F8F`。
 
 自 v2.5.4 起只有单一安装包：内置 Emoji 套件已移除，Emoji 仅保留「系統預設」与「自行上传」两种；原先的完整包/精简包之分随之取消。v2.5.5 起包内附带配套 App（`app/FontSettings.apk`，约 646 KB），安装模块时会尝试自动安装。
+
+v2.5.6 重新设计 App 图标：倾斜 7° 的薄荷色字版挖空 T，加一颗柠檬色强调点，全部按 72dp 安全圆重排（字版外接半径 31、强调点 33.7），在圆形、圆角矩形、方圆、水滴四种遮罩下都不裁切；并提供同构的 monochrome 层，开启「主题图标」时形状不变、只随壁纸换色。顶栏去掉左侧徽标，标题直接落在 16dp 内容边距上。
 
 v2.5.5 安装包内置配套 App（`app/FontSettings.apk`），`customize.sh` 会尝试 `pm install` 静默安装，失败不影响模块安装；KernelSU 模块卡片的「操作」按钮（`action.sh`）可随时重试。App 图标换成 Material Symbols Rounded 的 `text_fields` 实心字形，并补上 Android 13+ 主题图标所需的 `monochrome` 单色层（桌面会跟随壁纸取色）。
 
