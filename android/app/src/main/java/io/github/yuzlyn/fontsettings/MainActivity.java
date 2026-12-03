@@ -240,6 +240,7 @@ public final class MainActivity extends Activity {
         }
 
         runOnUiThread(() -> {
+            if (!isAlive()) return;
             loading.setVisibility(View.GONE);
             webView.loadUrl("file://" + index.getAbsolutePath());
         });
@@ -268,8 +269,13 @@ public final class MainActivity extends Activity {
         return text.length() <= limit ? text : text.substring(0, limit) + "…";
     }
 
+    private boolean isAlive() {
+        return !isFinishing() && !isDestroyed();
+    }
+
     private void setLoading(String message) {
         runOnUiThread(() -> {
+            if (!isAlive()) return;
             loading.setVisibility(View.VISIBLE);
             webView.setVisibility(View.INVISIBLE);
             loadingLabel.setText(message);
@@ -277,24 +283,30 @@ public final class MainActivity extends Activity {
     }
 
     private void showFatal(String title, String message, Runnable retry) {
-        runOnUiThread(() -> new AlertDialog.Builder(this)
+        runOnUiThread(() -> {
+            if (!isAlive()) return;
+            new AlertDialog.Builder(this)
                 .setTitle(title)
                 .setMessage(message)
                 .setCancelable(false)
                 .setPositiveButton(R.string.retry, (dialog, which) -> retry.run())
                 .setNegativeButton(R.string.quit, (dialog, which) -> finish())
-                .show());
+                .show();
+        });
     }
 
     private void showWarning(String title, String message, Runnable proceed) {
-        runOnUiThread(() -> new AlertDialog.Builder(this)
+        runOnUiThread(() -> {
+            if (!isAlive()) return;
+            new AlertDialog.Builder(this)
                 .setTitle(title)
                 .setMessage(message)
                 .setCancelable(false)
                 .setPositiveButton(R.string.open_anyway, (dialog, which) ->
                         new Thread(proceed, "font-settings-continue").start())
                 .setNegativeButton(R.string.quit, (dialog, which) -> finish())
-                .show());
+                .show();
+        });
     }
 
     @Override
