@@ -116,6 +116,18 @@ set_perm "$MODPATH/tools/fontconfig.sh" 0 0 0755
 set_perm "$MODPATH/tools/fontxml.awk" 0 0 0644
 chmod 0755 "$MODPATH/webroot/cgi-bin/exec"
 
+# 顺带安装配套 App。安装失败绝不能中断模块安装：部分 ROM 会拦截静默安装，
+# 用户仍可在模块卡片的“操作”按钮里重试（action.sh），或手动安装。
+APK="$MODPATH/app/FontSettings.apk"
+if [ -f "$APK" ]; then
+  ui_print "- 正在安装配套 App"
+  if command -v pm >/dev/null 2>&1 && pm install -r "$APK" >/dev/null 2>&1; then
+    ui_print "- 配套 App 已安装（桌面「字體設定」）"
+  else
+    ui_print "! 配套 App 安装失败，可点模块「操作」按钮或手动安装 $APK"
+  fi
+fi
+
 ui_print "- 安装完成"
 ui_print "- 请在 KernelSU 中打开模块 WebUI 上传字体"
 ui_print "- 支持 Android 8.0+，不再限定 ColorOS 或 Android 16"

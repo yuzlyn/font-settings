@@ -1,7 +1,7 @@
 # Font Settings
 
 - 作者：**yuzlyn**
-- 版本：**v2.5.4**
+- 版本：**v2.5.5**
 - 模块 ID：`font-settings`
 
 这是一个适用于 Android 8.0+ 的通用 KernelSU 字体模块，不限定手机品牌或 ROM。模块提供离线 WebUI，中文与西文各自可上传多个 `.ttf` 字体并按顺序组成 font-family 回退链（缺字自动回退，支持拖拽排序），上传可变字体后可调节 `100`–`900` 字重，并可自订 Emoji（上传自己的 `.ttf/.otf`；自 v2.5.4 起不再内置 Emoji 套件）。所有替换均通过 KernelSU systemless mount 生效，不直接修改系统分区。
@@ -10,9 +10,11 @@
 
 ## 下载
 
-- [font-settings_v2.5.4_KSU.zip](https://github.com/yuzlyn/font-settings/releases/download/v2.5.4/font-settings_v2.5.4_KSU.zip)，`25,174,901` 字节，SHA-256：`7BDF4BA7821CDEB142FC5D890F9298F4F3D197561C4DE17B45ABC229BD43E10D`。
+- [font-settings_v2.5.5_KSU.zip](https://github.com/yuzlyn/font-settings/releases/download/v2.5.5/font-settings_v2.5.5_KSU.zip)，`25,825,705` 字节，SHA-256：`401B3E8723D81B1E589E0C977A5F6174673A5B6064F15C100CEE933304958DA5`。
 
-自 v2.5.4 起只有单一安装包：内置 Emoji 套件已移除，Emoji 仅保留「系統預設」与「自行上传」两种；原先的完整包/精简包之分随之取消。
+自 v2.5.4 起只有单一安装包：内置 Emoji 套件已移除，Emoji 仅保留「系統預設」与「自行上传」两种；原先的完整包/精简包之分随之取消。v2.5.5 起包内附带配套 App（`app/FontSettings.apk`，约 646 KB），安装模块时会尝试自动安装。
+
+v2.5.5 安装包内置配套 App（`app/FontSettings.apk`），`customize.sh` 会尝试 `pm install` 静默安装，失败不影响模块安装；KernelSU 模块卡片的「操作」按钮（`action.sh`）可随时重试。App 图标换成 Material Symbols Rounded 的 `text_fields` 实心字形，并补上 Android 13+ 主题图标所需的 `monochrome` 单色层（桌面会跟随壁纸取色）。
 
 v2.5.4 移除内置 Emoji 套件（iOS / Google / Blobmoji / Facebook，约 146 MB），安装包由 163 MB 降到 25 MB，升级时自动把旧的 Emoji 选择回落为系统默认并清理覆盖文件。新增 `.ttc` / `.otf` 上传：TTC 会按界面语言挑选 SC/TC 字面并抽出单一 face，CFF 轮廓原样保留。顶栏重写为安全区拥有者（`64dp + 状态栏`，滚动只换材质不改变高度/内距/字号，横屏避开刘海）；排版改为分轨缩放——文字跟随系统字级 1:1、图标 70%、间距 45%、容器不变，桌面端自动切换左侧导航栏。本机 WebUI 的 `cgi-bin/exec` 增加命令白名单，只放行模块实际使用的 11 类命令，堵死任意 root 执行。
 

@@ -31,6 +31,19 @@ if (Test-Path -LiteralPath $staging) {
 
 Copy-Item -LiteralPath $moduleDir -Destination $staging -Recurse
 
+# Bundle the built APK. It lives outside the module tree so the repository only
+# holds sources; build it first (android/gradlew assembleRelease) or the package
+# simply ships without the companion app.
+$apk = Join-Path $workspace "android\app\build\outputs\apk\release\app-release.apk"
+if (Test-Path -LiteralPath $apk) {
+  $appDir = Join-Path $staging "app"
+  New-Item -ItemType Directory -Force -Path $appDir | Out-Null
+  Copy-Item -LiteralPath $apk -Destination (Join-Path $appDir "FontSettings.apk")
+  Write-Output "  + app/FontSettings.apk"
+} else {
+  Write-Warning "app-release.apk not found; packaging without the companion app."
+}
+
 if (Test-Path -LiteralPath $archive) {
   Remove-Item -LiteralPath $archive -Force
 }

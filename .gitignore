@@ -24,6 +24,9 @@ font-settings_v*_KSU.zip
 .DS_Store
 Thumbs.db
 
+# The module ships a copy of the built APK; keep the binary out of git
+font-settings/app/
+
 # Generated frontend screenshots
 webui/.screenshots/
 
