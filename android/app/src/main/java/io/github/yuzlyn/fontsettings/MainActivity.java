@@ -323,11 +323,45 @@ public final class MainActivity extends Activity {
 
     @Override
     public void onBackPressed() {
-        if (webView != null && webView.canGoBack()) {
-            webView.goBack();
+        if (webView == null) {
+            super.onBackPressed();
             return;
         }
-        super.onBackPressed();
+        // Let the WebUI handle its own screen stack; only exit when it has
+        // nothing to go back to.
+        webView.evaluateJavascript(
+                "(function(){var b=document.querySelector('#back-button, [data-back]');"
+                        + "if(b&&b.offsetParent!==null){b.click();return 'handled';}return 'exit';})()",
+                value -> {
+                    if (value == null || value.contains("exit")) {
+                        finish();
+                    }
+                });
+    }
+
+    @Override
+    protected void onPause() {
+        super.onPause();
+        if (webView != null) {
+            // Drives document.visibilitychange, which the WebUI uses to detect
+            // that the system file picker actually opened.
+            webView.onPause();
+        }
+    }
+
+    @Override
+    protected void onResume() {
+        super.onResume();
+        if (webView != null) {
+            webView.onResume();
+        }
+    }
+
+    @Override
+    public void onConfigurationChanged(Configuration newConfig) {
+        super.onConfigurationChanged(newConfig);
+        applySystemBars();
+        applyWindowInsets();
     }
 
     @Override
