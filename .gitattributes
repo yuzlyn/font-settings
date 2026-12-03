@@ -16,3 +16,7 @@ android/gradlew text eol=lf
 font-settings/webroot/cgi-bin/exec text eol=lf
 font-settings/module.prop text eol=lf
 font-settings/data/* text eol=lf
+*.css text eol=lf
+*.html text eol=lf
+*.js text eol=lf
+*.mjs text eol=lf
