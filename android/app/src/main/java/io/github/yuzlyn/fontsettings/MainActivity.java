@@ -210,6 +210,18 @@ public final class MainActivity extends Activity {
             return;
         }
 
+        RootShell.Result state = RootShell.run(
+                "if [ -f " + quote(moduleDir + "/disable") + " ] || [ -f " + quote(moduleDir + "/remove")
+                        + " ]; then echo disabled; fi", 10000L);
+        if (state.output.contains("disabled")) {
+            showWarning(getString(R.string.module_disabled_title),
+                    getString(R.string.module_disabled_message), () -> copyAndLoad(moduleDir));
+            return;
+        }
+        copyAndLoad(moduleDir);
+    }
+
+    private void copyAndLoad(String moduleDir) {
         File webroot = new File(getCacheDir(), "webroot");
         String uid = String.valueOf(android.os.Process.myUid());
         String destination = quote(webroot.getAbsolutePath());
@@ -270,6 +282,17 @@ public final class MainActivity extends Activity {
                 .setMessage(message)
                 .setCancelable(false)
                 .setPositiveButton(R.string.retry, (dialog, which) -> retry.run())
+                .setNegativeButton(R.string.quit, (dialog, which) -> finish())
+                .show());
+    }
+
+    private void showWarning(String title, String message, Runnable proceed) {
+        runOnUiThread(() -> new AlertDialog.Builder(this)
+                .setTitle(title)
+                .setMessage(message)
+                .setCancelable(false)
+                .setPositiveButton(R.string.open_anyway, (dialog, which) ->
+                        new Thread(proceed, "font-settings-continue").start())
                 .setNegativeButton(R.string.quit, (dialog, which) -> finish())
                 .show());
     }

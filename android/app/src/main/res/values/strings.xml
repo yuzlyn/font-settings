@@ -7,7 +7,10 @@
     <string name="root_denied_message">请在 KernelSU（或 Magisk / APatch）中授予本应用 root 权限，然后重试。</string>
     <string name="module_missing_title">未安装字体模块</string>
     <string name="module_missing_message">请先在 KernelSU 中安装 font-settings 模块，并确认模块已启用、未被移除，然后重试。</string>
+    <string name="module_disabled_title">模块已停用</string>
+    <string name="module_disabled_message">模块处于停用或待移除状态，字体不会在开机时挂载。可以先在 KernelSU 中启用模块，或仍然打开界面修改配置。</string>
     <string name="webui_failed_title">无法加载模块界面</string>
+    <string name="open_anyway">仍然打开</string>
     <string name="retry">重试</string>
     <string name="quit">退出</string>
 </resources>

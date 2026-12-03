@@ -251,7 +251,18 @@ webui/                       # 前端源码（构建到 font-settings/webroot）
     ├── device-check.mjs     # 校验设备 busybox httpd 的 MIME、离线字体与首屏
     ├── live-check.mjs       # 对真机内置服务跑真实数据（不 mock bridge）
     └── screenshots.mjs      # 生成浅色/深色各屏幕截图，便于设计复核
+
+android/                     # 独立 APK 前端（复用已安装模块的 WebUI，需 root + 模块）
+├── settings.gradle
+├── build.gradle
+└── app/
+    └── src/main/java/io/github/yuzlyn/fontsettings/
+        ├── MainActivity.java   # WebView 宿主、启动自检、文件选择器
+        ├── RootBridge.java     # window.ksu.exec 桥（su -c，异步回调）
+        └── RootShell.java      # 命令执行与输出上限
 ```
+
+独立 APK 前端（可选）：安装模块后可直接安装 `android/` 构建的 APK 来管理字体，界面与操作与 KernelSU WebUI 一致；构建方式见 `android/README.md`。
 
 ## 构建与验证
 
