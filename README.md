@@ -10,7 +10,7 @@
 
 ## 下载
 
-- [font-settings_v2.5.5_KSU.zip](https://github.com/yuzlyn/font-settings/releases/download/v2.5.5/font-settings_v2.5.5_KSU.zip)，`25,825,705` 字节，SHA-256：`401B3E8723D81B1E589E0C977A5F6174673A5B6064F15C100CEE933304958DA5`。
+- [font-settings_v2.5.5_KSU.zip](https://github.com/yuzlyn/font-settings/releases/download/v2.5.5/font-settings_v2.5.5_KSU.zip)，`25,826,078` 字节，SHA-256：`96343AE791A40E55247FC9FDCF9367C0F185C002A5DC9195A23BEF726B25FC7B`。
 
 自 v2.5.4 起只有单一安装包：内置 Emoji 套件已移除，Emoji 仅保留「系統預設」与「自行上传」两种；原先的完整包/精简包之分随之取消。v2.5.5 起包内附带配套 App（`app/FontSettings.apk`，约 646 KB），安装模块时会尝试自动安装。
 

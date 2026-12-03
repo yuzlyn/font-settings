@@ -1,12 +1,32 @@
 <?xml version="1.0" encoding="utf-8"?>
-<!-- Material Symbols Rounded "text_fields" (FILL 1), glyph box 80..880 x 160..800
-     in a 960 upem, scaled to 68dp and centred in the 108dp adaptive canvas. -->
+<!-- "Type plate": a mint squircle tilted 7° with the T knocked out of it, plus
+     one lime accent dot. The tilt supplies the tension MD3E uses instead of
+     symmetry; the glyph stays upright so it reads at 48dp. -->
 <vector xmlns:android="http://schemas.android.com/apk/res/android"
     android:width="108dp"
     android:height="108dp"
     android:viewportWidth="108"
     android:viewportHeight="108">
+    <group
+        android:pivotX="54"
+        android:pivotY="54"
+        android:rotation="-7">
+        <path
+            android:fillColor="#C8F7C5"
+            android:pathData="M44,22 H64 A22,22 0 0 1 86,44 V64 A22,22 0 0 1 64,86 H44 A22,22 0 0 1 22,64 V44 A22,22 0 0 1 44,22 Z" />
+    </group>
+    <!-- Knocked-out T: painted in the background colour, so it reads as a hole. -->
     <path
-        android:fillColor="#FFFFFFFF"
-        android:pathData="M37.00 76.10V37.00H25.10Q22.97 37.00 21.49 35.51Q20.00 34.03 20.00 31.90Q20.00 29.78 21.49 28.29Q22.97 26.80 25.10 26.80H59.10Q61.23 26.80 62.71 28.29Q64.20 29.78 64.20 31.90Q64.20 34.03 62.71 35.51Q61.23 37.00 59.10 37.00H47.20V76.10Q47.20 78.23 45.71 79.71Q44.22 81.20 42.10 81.20Q39.97 81.20 38.49 79.71Q37.00 78.23 37.00 76.10ZM67.60 76.10V54.00H62.50Q60.38 54.00 58.89 52.51Q57.40 51.03 57.40 48.90Q57.40 46.78 58.89 45.29Q60.38 43.80 62.50 43.80H82.90Q85.03 43.80 86.51 45.29Q88.00 46.78 88.00 48.90Q88.00 51.03 86.51 52.51Q85.03 54.00 82.90 54.00H77.80V76.10Q77.80 78.23 76.31 79.71Q74.83 81.20 72.70 81.20Q70.58 81.20 69.09 79.71Q67.60 78.23 67.60 76.10Z" />
+        android:pathData="M40,40 L70,40"
+        android:strokeColor="#123B2B"
+        android:strokeWidth="12"
+        android:strokeLineCap="round" />
+    <path
+        android:pathData="M55,40 L55,72"
+        android:strokeColor="#123B2B"
+        android:strokeWidth="12"
+        android:strokeLineCap="round" />
+    <path
+        android:fillColor="#E9FF9B"
+        android:pathData="M86,24 m-6,0 a6,6 0 1,0 12,0 a6,6 0 1,0 -12,0" />
 </vector>
