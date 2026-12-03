@@ -4,7 +4,6 @@ SCRIPT_DIR=${0%/*}
 MODDIR=$(cd "$SCRIPT_DIR/.." 2>/dev/null && pwd)
 DATA_DIR="$MODDIR/data"
 SYSTEM_FONT_DIR="$MODDIR/system/fonts"
-EMOJI_DIR="$MODDIR/emoji"
 EMOJI_MODE_FILE="$DATA_DIR/emoji.mode"
 EMOJI_TARGETS_FILE="$DATA_DIR/emoji.targets"
 EMOJI_CUSTOM_FILE="$DATA_DIR/emoji-custom.font"
@@ -183,8 +182,10 @@ read_weight() {
 
 read_emoji_mode() {
   mode="$(cat "$EMOJI_MODE_FILE" 2>/dev/null)"
+  # Only "default" and a user-supplied font exist now; the bundled packs were
+  # removed, so a leftover mode from an older install falls back to default.
   case "$mode" in
-    default|ios|google|blobmoji|facebook|custom) echo "$mode" ;;
+    default|custom) echo "$mode" ;;
     *) echo "default" ;;
   esac
 }
@@ -199,10 +200,6 @@ apply_config() {
 
 emoji_source() {
   case "$1" in
-    ios) echo "$EMOJI_DIR/ios/AppleColorEmoji.ttf" ;;
-    google) echo "$EMOJI_DIR/google/NotoColorEmoji.ttf" ;;
-    blobmoji) echo "$EMOJI_DIR/blobmoji/Blobmoji.ttf" ;;
-    facebook) echo "$EMOJI_DIR/facebook/Facebook-Emoji.ttf" ;;
     custom) echo "$EMOJI_CUSTOM_FILE" ;;
     *) return 1 ;;
   esac
@@ -312,7 +309,7 @@ apply_emoji() {
       echo "ok=emoji"
       return 0
       ;;
-    ios|google|blobmoji|facebook|custom) ;;
+    custom) ;;
     *) fail "invalid_emoji_mode" ;;
   esac
 
@@ -352,10 +349,6 @@ print_status() {
   echo "emoji_target=$emoji_target"
   echo "emoji_custom_size=$custom_size"
   echo "emoji_name_b64=$(cat "$DATA_DIR/emoji.name.b64" 2>/dev/null)"
-  [ -f "$EMOJI_DIR/ios/AppleColorEmoji.ttf" ] && echo "emoji_builtin_ios=1" || echo "emoji_builtin_ios=0"
-  [ -f "$EMOJI_DIR/google/NotoColorEmoji.ttf" ] && echo "emoji_builtin_google=1" || echo "emoji_builtin_google=0"
-  [ -f "$EMOJI_DIR/blobmoji/Blobmoji.ttf" ] && echo "emoji_builtin_blobmoji=1" || echo "emoji_builtin_blobmoji=0"
-  [ -f "$EMOJI_DIR/facebook/Facebook-Emoji.ttf" ] && echo "emoji_builtin_facebook=1" || echo "emoji_builtin_facebook=0"
   echo "western_targets=$(cat "$DATA_DIR/western.targets" 2>/dev/null)"
   echo "chinese_targets=$(cat "$DATA_DIR/chinese.targets" 2>/dev/null)"
   echo "western_scale=$(read_percent "$WESTERN_SIZE_FILE")"

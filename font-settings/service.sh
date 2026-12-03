@@ -8,6 +8,15 @@ while [ "$(getprop sys.boot_completed)" != "1" ] && [ "$count" -lt 180 ]; do
 done
 rm -f "$MODDIR/data/pending_reboot"
 
+# Migration: older builds shipped emoji packs (ios/google/blobmoji/facebook)
+# that no longer exist. Drop such a selection and its overlay so the system
+# emoji font is not left pointing at a file that was removed.
+case "$(cat "$MODDIR/data/emoji.mode" 2>/dev/null)" in
+  ios|google|blobmoji|facebook)
+    sh "$MODDIR/tools/fontctl.sh" emoji-set default >/dev/null 2>&1
+    ;;
+esac
+
 # KernelSU marks a module with an `update` file while an update is staged. If
 # modules_update no longer holds this module the marker is stale (a metamodule
 # already applied it) and it keeps the manager showing a pending update, which

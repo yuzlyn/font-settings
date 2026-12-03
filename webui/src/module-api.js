@@ -20,12 +20,10 @@ const UPDATE_MODDIR = `/data/adb/modules_update/${MODULE_ID}`;
 const CHUNK_SIZE = 80 * 1024;
 const MAX_FONT_BYTES = 512 * 1024 * 1024;
 
+// The module no longer bundles emoji packs: only the system default and a
+// font the user uploads themselves.
 export const EMOJI_PRESETS = [
   { mode: "default", nameKey: "emojiDefaultName", detailKey: "emojiDefaultDetail", preview: "🙂" },
-  { mode: "ios", name: "iOS / Apple", detail: "AppleColorEmoji.ttf", preview: "🍎" },
-  { mode: "google", name: "Google / Pixel", detail: "NotoColorEmoji.ttf", preview: "🤖" },
-  { mode: "blobmoji", name: "Classic Blobmoji", detail: "Blobmoji.ttf", preview: "🫠" },
-  { mode: "facebook", name: "Facebook", detail: "FacebookEmoji.ttf", preview: "💙" },
   { mode: "custom", nameKey: "emojiCustomName", detailKey: "chooseTtfOrOtf", preview: "📁" },
 ];
 
@@ -125,14 +123,7 @@ export async function getStatus() {
       target: values.emoji_target || "",
       customSize: Number(values.emoji_custom_size) || 0,
       customName: base64ToUtf8(values.emoji_name_b64),
-      availability: {
-        default: true,
-        ios: values.emoji_builtin_ios === "1",
-        google: values.emoji_builtin_google === "1",
-        blobmoji: values.emoji_builtin_blobmoji === "1",
-        facebook: values.emoji_builtin_facebook === "1",
-        custom: true,
-      },
+      availability: { default: true, custom: true },
     },
     weight: {
       chinese: normalizeWeight(values.chinese_weight),
@@ -329,7 +320,8 @@ export async function setFallback(enabled) {
 }
 
 export async function setEmojiMode(mode) {
-  assertCommand(await exec(`${fontctl} emoji-set ${mode}`), "emoji");
+  const next = mode === "custom" ? "custom" : "default";
+  assertCommand(await exec(`${fontctl} emoji-set ${next}`), "emoji");
 }
 
 export async function rebootDevice() {

@@ -93,9 +93,11 @@ done
 
 emoji_mode="$(cat "$MODPATH/data/emoji.mode" 2>/dev/null)"
 case "$emoji_mode" in
-  ios|google|blobmoji|facebook|custom)
-    if sh "$MODPATH/tools/fontctl.sh" emoji-set "$emoji_mode" >/dev/null 2>&1; then
-      ui_print "- 保留 Emoji 设置：$emoji_mode"
+  # Only a user-supplied font survives an update; the bundled packs are gone,
+  # so an old preset selection falls back to the system default.
+  custom)
+    if sh "$MODPATH/tools/fontctl.sh" emoji-set custom >/dev/null 2>&1; then
+      ui_print "- 保留自定义 Emoji"
     else
       printf '%s\n' default > "$MODPATH/data/emoji.mode"
       ui_print "! 无法恢复原 Emoji 设置，已改为系统默认"
