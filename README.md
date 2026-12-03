@@ -294,7 +294,15 @@ adb shell "su -c 'chmod 0755 /data/adb/modules/font-settings/webroot/cgi-bin/exe
 
 本版本已在 OPPO PHY110（Android 16 / API 36 / KernelSU 3.2.4）实机验证：动态生成的字体配置可解析且 magic mount 生效、无 minikin/font 报错；中英文字体链的添加、删除、排序与缺字回退后端命令均通过；字重偏移、钳制与非法值回退通过 fontconfig 夹具测试，`weight-set` 写入、状态回读与字体配置重生成在设备上验证；“删除全部字体恢复系统默认”用例通过夹具验证（生成结果与原设备配置逐字节一致、零 `FontSetting` 引用），单角色清空另一角色保留的混合场景同样通过，模块升级保留仅含 `-N` 槽位的字体链在设备上实测；内置 WebUI 服务与 `service.sh` 自愈流程在真实“安装异常”现场验证；WebUI 在 412×892dp 视口以 `node webui/tests/ui-smoke.mjs` 验证（图标连字、离线字体、顶栏收起、列表与链结结构、滑杆命令、对话框校验、底部弹层、深浅色 token、快速切换标签、360dp 窄屏无横向溢出、减少动态效果与后退等 56 项断言），并用 `node webui/tests/screenshots.mjs` 生成浅色/深色全部屏幕截图；构建产物已安装到实机，`live-check` 对真实后端读通状态与字型链（无字形字节传输、无页面报错）；所有 shell 脚本通过 `sh -n` 语法检查。
 
+## 许可
+
+本项目（模块脚本、WebUI 与后续 Android App）以 **GNU General Public License v3.0** 发布，完整条款见仓库根目录的 `LICENSE`。分发二进制（模块 zip、APK）时，请同时提供对应源代码（本仓库即可）。
+
+历史版本（本次变更前的提交）仍按当时的 MIT License 授权，不受本次变更影响；如需旧条款，请使用对应 tag。
+
 ## 许可与来源
+
+以下第三方组件与素材遵循各自许可证，不受本项目 GPL-3.0 影响：
 
 - 界面组件为按 Material Design 3 规范自行实现，不捆绑第三方组件运行时；`about` 与 `donate` 页面仍使用 MDUI 2.1.5（MIT License，`webroot/vendor/MDUI-LICENSE.txt`）。
 - 字体：Roboto Flex 与 Material Symbols Rounded 取自 Google Fonts，Apache License 2.0，已按用到的字符与图标子集化并离线打包在 `webroot/assets/fonts/`。
