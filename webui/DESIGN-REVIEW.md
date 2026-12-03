@@ -107,3 +107,10 @@ module's localhost server.
 - Consider a real container transform from the FAB into the add sheet instead of
   only the shared `transform-origin`.
 - Odometer roll for the font-count chip (the value chip already ticks).
+
+## Packaging fix found during deployment
+
+A Windows checkout turned `webroot/cgi-bin/exec` into CRLF, so its shebang became
+`#!/system/bin/sh\r` and the localhost bridge answered 404 after an in-place
+update. `.gitattributes` now pins LF for the CGI, `module.prop` and `data/*`,
+and the deployed copy was normalised. This would have hit any Windows-built zip.
