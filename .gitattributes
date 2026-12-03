@@ -9,3 +9,7 @@
 *.png binary
 *.zip binary
 font-settings/emoji/ios/AppleColorEmoji.ttf filter=lfs diff=lfs merge=lfs -text
+gradlew text eol=lf
+android/gradlew text eol=lf
+*.gradle text eol=lf
+*.java text eol=lf
