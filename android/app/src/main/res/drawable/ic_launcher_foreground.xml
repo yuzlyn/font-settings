@@ -1,7 +1,12 @@
 <?xml version="1.0" encoding="utf-8"?>
-<!-- "Type plate": a mint squircle tilted 7° with the T knocked out of it, plus
-     one lime accent dot. The tilt supplies the tension MD3E uses instead of
-     symmetry; the glyph stays upright so it reads at 48dp. -->
+<!-- "Type plate": a mint squircle tilted 7° with the T knocked out, plus one
+     lime accent dot.
+
+     Everything is sized for the 72dp circle the launcher actually shows, not
+     the full 108dp canvas: the plate is 44dp across (circumradius 31dp) and
+     the dot sits at radius ~33dp, so both stay inside the mask and a dark
+     green ring stays visible. The earlier 64dp plate had a 45dp circumradius
+     and was cropped into a blob. -->
 <vector xmlns:android="http://schemas.android.com/apk/res/android"
     android:width="108dp"
     android:height="108dp"
@@ -13,20 +18,20 @@
         android:rotation="-7">
         <path
             android:fillColor="#C8F7C5"
-            android:pathData="M44,22 H64 A22,22 0 0 1 86,44 V64 A22,22 0 0 1 64,86 H44 A22,22 0 0 1 22,64 V44 A22,22 0 0 1 44,22 Z" />
+            android:pathData="M47,32 H61 A15,15 0 0 1 76,47 V61 A15,15 0 0 1 61,76 H47 A15,15 0 0 1 32,61 V47 A15,15 0 0 1 47,32 Z" />
     </group>
     <!-- Knocked-out T: painted in the background colour, so it reads as a hole. -->
     <path
-        android:pathData="M40,40 L70,40"
+        android:pathData="M43,44 L65,44"
         android:strokeColor="#123B2B"
-        android:strokeWidth="12"
+        android:strokeWidth="9"
         android:strokeLineCap="round" />
     <path
-        android:pathData="M55,40 L55,72"
+        android:pathData="M54,44 L54,68"
         android:strokeColor="#123B2B"
-        android:strokeWidth="12"
+        android:strokeWidth="9"
         android:strokeLineCap="round" />
     <path
         android:fillColor="#E9FF9B"
-        android:pathData="M86,24 m-6,0 a6,6 0 1,0 12,0 a6,6 0 1,0 -12,0" />
+        android:pathData="M75,33 m-4,0 a4,4 0 1,0 8,0 a4,4 0 1,0 -8,0" />
 </vector>

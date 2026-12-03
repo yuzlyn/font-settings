@@ -1,19 +1,20 @@
 <?xml version="1.0" encoding="utf-8"?>
-<!-- Themed icons get the glyph only: a tinted plate would collapse into the
-     system's own container colour and lose the silhouette. -->
+<!-- Themed-icon silhouette (currently unused: no <monochrome> in the adaptive
+     icon, so the designed colours are never replaced). Same geometry with the
+     extra 4dp inset the system applies to monochrome layers. -->
 <vector xmlns:android="http://schemas.android.com/apk/res/android"
     android:width="108dp"
     android:height="108dp"
     android:viewportWidth="108"
     android:viewportHeight="108">
     <path
-        android:pathData="M34,38 L74,38"
+        android:pathData="M44,45 L64,45"
         android:strokeColor="#FFFFFFFF"
-        android:strokeWidth="14"
+        android:strokeWidth="9"
         android:strokeLineCap="round" />
     <path
-        android:pathData="M54,38 L54,78"
+        android:pathData="M54,45 L54,67"
         android:strokeColor="#FFFFFFFF"
-        android:strokeWidth="14"
+        android:strokeWidth="9"
         android:strokeLineCap="round" />
 </vector>
