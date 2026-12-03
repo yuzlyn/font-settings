@@ -41,6 +41,9 @@ export function syncNavBar(bar, activeScreen) {
   bar.dataset.visible = String(isTab);
   for (const button of bar.querySelectorAll(".nav-item")) {
     const active = isTab && button.dataset.nav === activeScreen;
-    button.setAttribute("aria-current", active ? "page" : "false");
+    const value = active ? "page" : "false";
+    if (button.getAttribute("aria-current") !== value) {
+      button.setAttribute("aria-current", value);
+    }
   }
 }

@@ -84,6 +84,26 @@ const screenCache = new Map();
 
 /* ----------------------------------------------------------------- router */
 
+/**
+ * Short staggered rise for the cards/rows of a screen that just became active.
+ * Only transform/opacity, capped at ten elements; the class and the custom
+ * properties are removed after the run so press/drag transforms stay in charge.
+ */
+function runEntrance(element) {
+  const items = [...element.querySelectorAll(
+    ".hero, .list-item, .chain-row, .card, .control-card, .empty-state",
+  )].slice(0, 10);
+  if (!items.length) return;
+  items.forEach((item, index) => item.style.setProperty("--stagger", String(index)));
+  element.classList.remove("screen-stagger");
+  void element.offsetWidth;
+  element.classList.add("screen-stagger");
+  window.setTimeout(() => {
+    element.classList.remove("screen-stagger");
+    for (const item of items) item.style.removeProperty("--stagger");
+  }, 760);
+}
+
 function opposite(direction) {
   return direction === "left" ? "right" : "left";
 }
@@ -115,13 +135,18 @@ function renderScreen(id, { entering = null, leaving = null, direction = "right"
   syncFabs(element);
   // A cached screen can still carry the fade-out class (or a pending hide
   // timer) from a transition that was interrupted by coming back to it.
-  element.classList.remove("screen-leave-to-left", "screen-leave-to-right");
+  element.classList.remove("screen-active", "screen-leave-to-left", "screen-leave-to-right");
   if (entering) element.classList.add(`screen-enter-from-${entering}`);
   element.hidden = false;
   if (!element.isConnected) stackHost.append(element);
+  // Flush the enter state before the next frame adds screen-active. Without
+  // this, a freshly built screen coalesces both class changes into one style
+  // resolution and the transition never starts (the first visit was instant).
+  if (entering) void element.offsetWidth;
 
   if (leaving === null) {
     element.classList.add("screen-active");
+    runEntrance(element);
     return element;
   }
 
@@ -135,6 +160,7 @@ function renderScreen(id, { entering = null, leaving = null, direction = "right"
   requestAnimationFrame(() => {
     incoming.classList.add("screen-active");
     incoming.classList.remove(`screen-enter-from-${entering}`);
+    runEntrance(incoming);
     if (outgoing) {
       outgoing.classList.remove("screen-active");
       outgoing.classList.add(`screen-leave-to-${direction}`);

@@ -71,14 +71,17 @@ export function hideMessage() {
 
 /* ----------------------------------------------------------------- overlays */
 
-const CLOSE_MS = 220;
-
 /**
  * Mounts a scrim + panel, resolves with whatever `close()` is called with.
  * Escape and a tap on the scrim both dismiss (value `null`).
+ *
+ * The panel grows out of whatever had focus when it opened (a container
+ * transform), and dismissal waits for the close transition instead of a fixed
+ * timeout, so fast and slow springs both finish cleanly.
  */
 function present({ variant = "center", html, onReady }) {
   return new Promise((resolve) => {
+    const trigger = document.activeElement instanceof HTMLElement ? document.activeElement : null;
     const scrim = el(`<div class="scrim" data-variant="${variant}" role="presentation">${html}</div>`);
     document.body.append(scrim);
 
@@ -87,11 +90,23 @@ function present({ variant = "center", html, onReady }) {
       if (settled) return;
       settled = true;
       document.removeEventListener("keydown", onKey);
-      scrim.dataset.open = "false";
-      window.setTimeout(() => {
+      const panel = scrim.firstElementChild;
+      let removed = false;
+      const remove = () => {
+        if (removed) return;
+        removed = true;
         scrim.remove();
         resolve(value);
-      }, CLOSE_MS);
+      };
+      scrim.dataset.open = "false";
+      if (panel) {
+        const onEnd = (event) => {
+          if (event.target === panel && event.propertyName === "transform") remove();
+        };
+        panel.addEventListener("transitionend", onEnd);
+      }
+      // Fallback for reduced motion or a missed transitionend.
+      window.setTimeout(remove, 380);
     };
     const onKey = (event) => {
       if (event.key === "Escape") finish(null);
@@ -102,6 +117,14 @@ function present({ variant = "center", html, onReady }) {
     document.addEventListener("keydown", onKey);
 
     requestAnimationFrame(() => {
+      const panel = scrim.firstElementChild;
+      if (variant === "center" && panel && trigger) {
+        const panelRect = panel.getBoundingClientRect();
+        const triggerRect = trigger.getBoundingClientRect();
+        const x = triggerRect.left + triggerRect.width / 2 - panelRect.left;
+        const y = triggerRect.top + triggerRect.height / 2 - panelRect.top;
+        panel.style.setProperty("--dialog-origin", `${x.toFixed(1)}px ${y.toFixed(1)}px`);
+      }
       scrim.dataset.open = "true";
     });
     onReady?.({ scrim, close: finish });
@@ -333,10 +356,14 @@ export function sheet({ title, options, value = null, body = "" }) {
 export function wireAppBarScroll(screen) {
   const bar = screen.querySelector(".app-bar");
   if (!bar) return;
+  let frame = 0;
   const sync = () => {
+    frame = 0;
     bar.dataset.scrolled = String(screen.scrollTop > 8);
   };
-  screen.addEventListener("scroll", sync, { passive: true });
+  screen.addEventListener("scroll", () => {
+    if (!frame) frame = requestAnimationFrame(sync);
+  }, { passive: true });
   sync();
 }
 
@@ -476,8 +503,19 @@ export function controlCard({ label, value, min, max, step, format = (next) => S
   const paint = (next) => {
     const ratio = max === min ? 0 : (next - min) / (max - min);
     slider.style.setProperty("--fill", `${(ratio * 100).toFixed(2)}%`);
-    text.textContent = format(next);
-    chip.setAttribute("aria-label", t("editValueAria", { value: format(next) }));
+    const label = format(next);
+    if (text.textContent !== label) {
+      text.textContent = label;
+      // Roll the value in like an odometer whenever it actually changes.
+      chip.dataset.tick = "false";
+      void chip.offsetWidth;
+      chip.dataset.tick = "true";
+      window.clearTimeout(paint.tickTimer);
+      paint.tickTimer = window.setTimeout(() => {
+        chip.dataset.tick = "false";
+      }, 320);
+    }
+    chip.setAttribute("aria-label", t("editValueAria", { value: label }));
   };
   paint(start);
 

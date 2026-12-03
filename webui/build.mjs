@@ -9,6 +9,7 @@
 
 import fs from "node:fs";
 import path from "node:path";
+import crypto from "node:crypto";
 import { execFileSync } from "node:child_process";
 
 const workspace = path.resolve(import.meta.dirname, "..");
@@ -55,11 +56,19 @@ function build() {
     },
   );
 
-  // 2. Stylesheet + shell.
+  // 2. Stylesheet + shell. The cache key hashes the actual bundle + styles so
+  //    a WebView that cached an older app.js always picks the new one up.
   copy(path.join(srcDir, "styles.css"), path.join(outDir, "styles.css"));
+  const hash = crypto
+    .createHash("sha1")
+    .update(fs.readFileSync(path.join(outDir, "app.js")))
+    .update(fs.readFileSync(path.join(outDir, "styles.css")))
+    .digest("hex")
+    .slice(0, 8);
+  const cacheKey = `${version.replace(/^v/, "")}-${hash}`;
   const html = fs
     .readFileSync(path.join(srcDir, "index.html"), "utf8")
-    .replaceAll("__VERSION__", version.replace(/^v/, ""));
+    .replaceAll("__VERSION__", cacheKey);
   fs.writeFileSync(path.join(outDir, "index.html"), html);
 
   // 3. Offline fonts: Roboto Flex subsets + Material Symbols Rounded subset.

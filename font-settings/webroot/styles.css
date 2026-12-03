@@ -11,7 +11,9 @@
 :root {
   color-scheme: light dark;
 
-  /* Motion — standard easing for transitions, spring for press feedback. */
+  /* Motion — legacy curves stay for colour/opacity; expressive springs drive
+     every transform. Spatial springs may overshoot, effects springs never do.
+     The cubic-bezier values are the fallback for WebViews without linear(). */
   --md-sys-motion-easing-standard: cubic-bezier(0.2, 0, 0, 1);
   --md-sys-motion-easing-emphasized: cubic-bezier(0.2, 0, 0, 1);
   --md-sys-motion-easing-emphasized-decelerate: cubic-bezier(0.05, 0.7, 0.1, 1);
@@ -21,15 +23,28 @@
   --md-sys-motion-duration-medium: 300ms;
   --md-sys-motion-duration-long: 450ms;
 
-  /* Shape */
+  /* Spring tokens: transforms move with these, colour/opacity use effects. */
+  --md-sys-motion-spring-fast-spatial: cubic-bezier(0.2, 0, 0, 1);
+  --md-sys-motion-spring-default-spatial: cubic-bezier(0.2, 0, 0, 1);
+  --md-sys-motion-spring-slow-spatial: cubic-bezier(0.2, 0, 0, 1);
+  --md-sys-motion-spring-fast-effects: cubic-bezier(0.2, 0, 0, 1);
+  --md-sys-motion-spring-default-effects: cubic-bezier(0.2, 0, 0, 1);
+  --md-sys-motion-duration-fast-spatial: 300ms;
+  --md-sys-motion-duration-default-spatial: 500ms;
+  --md-sys-motion-duration-slow-spatial: 680ms;
+  --md-sys-motion-duration-fast-effects: 260ms;
+  --md-sys-motion-duration-default-effects: 340ms;
+
+  /* Shape — the 10-step M3 Expressive scale (bold steps 20/28/32/48). */
   --md-sys-shape-none: 0px;
   --md-sys-shape-xs: 4px;
   --md-sys-shape-s: 8px;
   --md-sys-shape-m: 12px;
   --md-sys-shape-l: 16px;
-  --md-sys-shape-xl: 24px;
+  --md-sys-shape-xl: 20px;
   --md-sys-shape-2xl: 28px;
   --md-sys-shape-3xl: 32px;
+  --md-sys-shape-4xl: 48px;
   --md-sys-shape-full: 9999px;
 
   /* Spacing — 8dp grid with 4dp half steps. */
@@ -58,6 +73,18 @@
   --elevation-1: 0 1px 2px rgba(0, 0, 0, 0.16), 0 1px 3px 1px rgba(0, 0, 0, 0.08);
   --elevation-2: 0 1px 2px rgba(0, 0, 0, 0.2), 0 2px 6px 2px rgba(0, 0, 0, 0.1);
   --elevation-3: 0 4px 8px 3px rgba(0, 0, 0, 0.12), 0 1px 3px rgba(0, 0, 0, 0.2);
+}
+
+/* Damped-spring easings (30 samples). Spatial curves overshoot ~3-8%;
+   effects curves are critically damped. */
+@supports (transition-timing-function: linear(0, 1)) {
+  :root {
+    --md-sys-motion-spring-fast-spatial: linear(0, 0.04, 0.139, 0.271, 0.417, 0.561, 0.693, 0.807, 0.9, 0.971, 1.023, 1.056, 1.076, 1.083, 1.082, 1.075, 1.065, 1.053, 1.041, 1.029, 1.019, 1.011, 1.004, 0.999, 0.996, 0.994, 0.993, 0.993, 0.993, 0.994, 1);
+    --md-sys-motion-spring-default-spatial: linear(0, 0.047, 0.161, 0.306, 0.458, 0.601, 0.726, 0.828, 0.907, 0.965, 1.005, 1.029, 1.042, 1.046, 1.045, 1.04, 1.033, 1.026, 1.02, 1.014, 1.009, 1.005, 1.002, 1, 0.999, 0.998, 0.998, 0.998, 0.998, 0.998, 1);
+    --md-sys-motion-spring-slow-spatial: linear(0, 0.043, 0.144, 0.273, 0.409, 0.539, 0.654, 0.751, 0.83, 0.892, 0.938, 0.971, 0.993, 1.007, 1.015, 1.019, 1.02, 1.019, 1.017, 1.014, 1.011, 1.009, 1.007, 1.005, 1.003, 1.002, 1.001, 1, 1, 1, 1);
+    --md-sys-motion-spring-fast-effects: linear(0, 0.036, 0.118, 0.222, 0.33, 0.433, 0.528, 0.611, 0.682, 0.742, 0.793, 0.834, 0.868, 0.895, 0.917, 0.935, 0.949, 0.96, 0.969, 0.976, 0.981, 0.985, 0.989, 0.991, 0.993, 0.995, 0.996, 0.997, 0.998, 0.998, 1);
+    --md-sys-motion-spring-default-effects: linear(0, 0.031, 0.104, 0.197, 0.297, 0.394, 0.485, 0.567, 0.64, 0.702, 0.755, 0.8, 0.837, 0.868, 0.893, 0.914, 0.931, 0.945, 0.956, 0.965, 0.972, 0.978, 0.982, 0.986, 0.989, 0.991, 0.993, 0.995, 0.996, 0.997, 1);
+  }
 }
 
 /* ------------------------------------------------------------- fallback scheme */
@@ -328,7 +355,6 @@ button {
   overscroll-behavior-y: contain;
   background-color: var(--md-sys-color-surface);
   scrollbar-width: none;
-  will-change: transform, opacity;
 }
 
 .screen::-webkit-scrollbar {
@@ -359,26 +385,27 @@ button {
   transform: translateX(0);
   opacity: 1;
   transition:
-    transform var(--md-sys-motion-duration-long) var(--md-sys-motion-easing-emphasized-decelerate),
-    opacity var(--md-sys-motion-duration-medium) var(--md-sys-motion-easing-standard);
+    transform var(--md-sys-motion-duration-default-spatial) var(--md-sys-motion-spring-default-spatial),
+    opacity var(--md-sys-motion-duration-fast-effects) var(--md-sys-motion-spring-fast-effects);
+  will-change: transform, opacity;
+}
+
+.screen-leave-to-left,
+.screen-leave-to-right {
+  opacity: 0;
+  pointer-events: none;
+  transition:
+    transform var(--md-sys-motion-duration-fast-spatial) var(--md-sys-motion-easing-emphasized-accelerate),
+    opacity var(--md-sys-motion-duration-fast-effects) var(--md-sys-motion-spring-fast-effects);
+  will-change: transform, opacity;
 }
 
 .screen-leave-to-left {
-  transform: translateX(-24%);
-  opacity: 0;
-  transition:
-    transform var(--md-sys-motion-duration-long) var(--md-sys-motion-easing-emphasized-accelerate),
-    opacity var(--md-sys-motion-duration-medium) var(--md-sys-motion-easing-standard);
-  pointer-events: none;
+  transform: translateX(-18%);
 }
 
 .screen-leave-to-right {
-  transform: translateX(24%);
-  opacity: 0;
-  transition:
-    transform var(--md-sys-motion-duration-long) var(--md-sys-motion-easing-emphasized-accelerate),
-    opacity var(--md-sys-motion-duration-medium) var(--md-sys-motion-easing-standard);
-  pointer-events: none;
+  transform: translateX(18%);
 }
 
 /* ----------------------------------------------------------------- app bar */
@@ -463,8 +490,9 @@ button {
   border-radius: var(--md-sys-shape-full);
   color: var(--md-sys-color-on-surface-variant);
   transition:
-    background-color var(--md-sys-motion-duration-short) var(--md-sys-motion-easing-standard),
-    transform var(--md-sys-motion-duration-short) var(--md-sys-motion-easing-spring);
+    background-color var(--md-sys-motion-duration-fast-effects) var(--md-sys-motion-spring-fast-effects),
+    transform var(--md-sys-motion-duration-fast-spatial) var(--md-sys-motion-spring-fast-spatial);
+  touch-action: manipulation;
 }
 
 .icon-btn:active {
@@ -649,8 +677,9 @@ button {
   background-color: var(--md-sys-color-surface-container-low);
   text-align: start;
   transition:
-    background-color var(--md-sys-motion-duration-short) var(--md-sys-motion-easing-standard),
-    transform var(--md-sys-motion-duration-short) var(--md-sys-motion-easing-spring);
+    background-color var(--md-sys-motion-duration-fast-effects) var(--md-sys-motion-spring-fast-effects),
+    transform var(--md-sys-motion-duration-fast-spatial) var(--md-sys-motion-spring-fast-spatial);
+  touch-action: manipulation;
 }
 
 .list-item[data-shape="first"] {
@@ -914,7 +943,9 @@ button {
 }
 
 .press-scale {
-  transition: transform var(--md-sys-motion-duration-short) var(--md-sys-motion-easing-spring);
+  transition: transform var(--md-sys-motion-duration-fast-spatial)
+    var(--md-sys-motion-spring-fast-spatial);
+  touch-action: manipulation;
 }
 
 .press-scale:active {
@@ -960,8 +991,9 @@ button {
   font-variation-settings: "wght" 700, "opsz" 16;
   white-space: nowrap;
   transition:
-    transform var(--md-sys-motion-duration-short) var(--md-sys-motion-easing-spring),
-    background-color var(--md-sys-motion-duration-short) var(--md-sys-motion-easing-standard);
+    transform var(--md-sys-motion-duration-fast-spatial) var(--md-sys-motion-spring-fast-spatial),
+    background-color var(--md-sys-motion-duration-fast-effects) var(--md-sys-motion-spring-fast-effects);
+  touch-action: manipulation;
 }
 
 .btn:active {
@@ -1026,9 +1058,9 @@ button {
   transform: scale(0.7) translateY(8px);
   pointer-events: none;
   transition:
-    opacity var(--md-sys-motion-duration-short) var(--md-sys-motion-easing-standard),
-    transform var(--md-sys-motion-duration-medium) var(--md-sys-motion-easing-spring),
-    visibility 0s linear var(--md-sys-motion-duration-short);
+    opacity var(--md-sys-motion-duration-fast-effects) var(--md-sys-motion-spring-fast-effects),
+    transform var(--md-sys-motion-duration-default-spatial) var(--md-sys-motion-spring-default-spatial),
+    visibility 0s linear var(--md-sys-motion-duration-fast-effects);
 }
 
 .fab .icon {
@@ -1041,13 +1073,14 @@ button {
   transform: none;
   pointer-events: auto;
   transition:
-    opacity var(--md-sys-motion-duration-short) var(--md-sys-motion-easing-standard),
-    transform var(--md-sys-motion-duration-medium) var(--md-sys-motion-easing-spring),
+    opacity var(--md-sys-motion-duration-fast-effects) var(--md-sys-motion-spring-fast-effects),
+    transform var(--md-sys-motion-duration-default-spatial) var(--md-sys-motion-spring-default-spatial),
     visibility 0s linear 0s;
 }
 
 .fab:active {
   transform: scale(0.94);
+  transition-duration: var(--md-sys-motion-duration-fast-spatial);
 }
 
 .fab:disabled {
@@ -1089,10 +1122,10 @@ button {
   background-color: var(--md-sys-color-outline);
   color: var(--md-sys-color-surface-container-highest);
   transform: translateY(-50%);
+  transform-origin: center left;
   transition:
-    left var(--md-sys-motion-duration-medium) var(--md-sys-motion-easing-spring),
-    width var(--md-sys-motion-duration-medium) var(--md-sys-motion-easing-spring),
-    background-color var(--md-sys-motion-duration-short) var(--md-sys-motion-easing-standard);
+    transform var(--md-sys-motion-duration-fast-spatial) var(--md-sys-motion-spring-fast-spatial),
+    background-color var(--md-sys-motion-duration-fast-effects) var(--md-sys-motion-spring-fast-effects);
 }
 
 .switch-thumb .icon {
@@ -1107,10 +1140,19 @@ button {
 }
 
 .switch[data-selected="true"] .switch-thumb {
-  left: 24px;
-  width: 24px;
+  transform: translateY(-50%) translateX(20px);
   background-color: var(--md-sys-color-on-primary);
   color: var(--md-sys-color-primary);
+}
+
+/* Press stretches the thumb like the M3 Expressive switch; transform only. */
+.switch:active .switch-thumb {
+  transform: translateY(-50%) scaleX(1.14);
+}
+
+.switch[data-selected="true"]:active .switch-thumb {
+  transform: translateY(-50%) translateX(20px) scaleX(1.14);
+  transform-origin: center right;
 }
 
 .switch[data-selected="true"] .switch-thumb .icon {
@@ -1159,7 +1201,9 @@ button {
   font-size: 16px;
   font-weight: 700;
   font-variation-settings: "wght" 700, "opsz" 16;
-  transition: transform var(--md-sys-motion-duration-short) var(--md-sys-motion-easing-spring);
+  transition: transform var(--md-sys-motion-duration-fast-spatial)
+    var(--md-sys-motion-spring-fast-spatial);
+  touch-action: manipulation;
 }
 
 .value-chip:active {
@@ -1168,6 +1212,26 @@ button {
 
 .value-chip .icon {
   font-size: 18px;
+}
+
+.value-chip .value-text {
+  display: inline-block;
+}
+
+.value-chip[data-tick="true"] .value-text {
+  animation: value-tick var(--md-sys-motion-duration-fast-spatial)
+    var(--md-sys-motion-spring-fast-spatial);
+}
+
+@keyframes value-tick {
+  from {
+    opacity: 0.35;
+    transform: translateY(6px);
+  }
+  to {
+    opacity: 1;
+    transform: none;
+  }
 }
 
 .slider {
@@ -1321,7 +1385,8 @@ button {
   background-color: rgba(0, 0, 0, 0.4);
   background-color: color-mix(in srgb, var(--md-sys-color-scrim) 40%, transparent);
   opacity: 0;
-  transition: opacity var(--md-sys-motion-duration-short) var(--md-sys-motion-easing-standard);
+  transition: opacity var(--md-sys-motion-duration-fast-effects) var(--md-sys-motion-spring-fast-effects);
+  will-change: opacity;
 }
 
 .scrim[data-open="true"] {
@@ -1337,18 +1402,24 @@ button {
   display: flex;
   flex-direction: column;
   width: 100%;
-  max-width: var(--app-width);
-  max-height: 82vh;
+  max-width: min(var(--app-width), 100%);
+  max-height: min(82vh, 720px);
   padding: var(--sp-2) var(--app-gutter) calc(var(--sp-4) + var(--safe-bottom));
   border-radius: var(--md-sys-shape-2xl) var(--md-sys-shape-2xl) 0 0;
   background-color: var(--md-sys-color-surface-container-low);
   transform: translateY(100%);
-  transition: transform var(--md-sys-motion-duration-medium) var(--md-sys-motion-easing-emphasized-decelerate);
+  transition: transform var(--md-sys-motion-duration-default-spatial) var(--md-sys-motion-spring-default-spatial);
+  will-change: transform;
   overflow: hidden;
 }
 
 .scrim[data-open="true"] .sheet {
   transform: none;
+}
+
+/* Dismissal is faster than entry: it should feel like letting go. */
+.scrim[data-open="false"] .sheet {
+  transition: transform 220ms var(--md-sys-motion-easing-emphasized-accelerate);
 }
 
 .sheet-handle {
@@ -1443,21 +1514,32 @@ button {
   flex-direction: column;
   gap: var(--sp-3);
   width: 100%;
-  max-width: 340px;
+  max-width: min(340px, calc(100vw - 32px));
   padding: var(--sp-6);
   border-radius: var(--md-sys-shape-2xl);
   background-color: var(--md-sys-color-surface-container-high);
   box-shadow: var(--elevation-3);
-  transform: scale(0.92);
+  transform: scale(0.9) translateY(6px);
   opacity: 0;
+  /* Set by ui.js to the trigger centre, so the dialog grows out of it. */
+  transform-origin: var(--dialog-origin, 50% 50%);
   transition:
-    transform var(--md-sys-motion-duration-medium) var(--md-sys-motion-easing-spring),
-    opacity var(--md-sys-motion-duration-short) var(--md-sys-motion-easing-standard);
+    transform var(--md-sys-motion-duration-default-spatial) var(--md-sys-motion-spring-default-spatial),
+    opacity var(--md-sys-motion-duration-fast-effects) var(--md-sys-motion-spring-fast-effects);
+  will-change: transform, opacity;
 }
 
 .scrim[data-open="true"] .dialog {
   transform: none;
   opacity: 1;
+}
+
+.scrim[data-open="false"] .dialog {
+  transform: scale(0.94);
+  opacity: 0;
+  transition:
+    transform 200ms var(--md-sys-motion-easing-emphasized-accelerate),
+    opacity 160ms var(--md-sys-motion-easing-standard);
 }
 
 .dialog-title {
@@ -1563,8 +1645,8 @@ button {
   transform: translate(-50%, 12px);
   pointer-events: none;
   transition:
-    opacity var(--md-sys-motion-duration-short) var(--md-sys-motion-easing-standard),
-    transform var(--md-sys-motion-duration-medium) var(--md-sys-motion-easing-emphasized-decelerate);
+    opacity var(--md-sys-motion-duration-fast-effects) var(--md-sys-motion-spring-fast-effects),
+    transform var(--md-sys-motion-duration-default-spatial) var(--md-sys-motion-spring-default-spatial);
 }
 
 .snackbar[data-open="true"] {
@@ -1629,8 +1711,9 @@ button {
   border-radius: var(--md-sys-shape-full);
   background-color: transparent;
   transition:
-    background-color var(--md-sys-motion-duration-short) var(--md-sys-motion-easing-standard),
-    transform var(--md-sys-motion-duration-short) var(--md-sys-motion-easing-spring);
+    background-color var(--md-sys-motion-duration-fast-effects) var(--md-sys-motion-spring-fast-effects),
+    transform var(--md-sys-motion-duration-fast-spatial) var(--md-sys-motion-spring-fast-spatial);
+  touch-action: manipulation;
 }
 
 .nav-item:active .nav-indicator {
@@ -1656,6 +1739,17 @@ button {
 .nav-item[aria-current="page"] .nav-indicator {
   background-color: var(--md-sys-color-secondary-container);
   color: var(--md-sys-color-on-secondary-container);
+  animation: nav-indicator-in var(--md-sys-motion-duration-fast-spatial)
+    var(--md-sys-motion-spring-fast-spatial);
+}
+
+@keyframes nav-indicator-in {
+  from {
+    transform: scale(0.72);
+  }
+  to {
+    transform: none;
+  }
 }
 
 .nav-item[aria-current="page"] .icon {
@@ -1817,6 +1911,102 @@ button {
   z-index: 40;
 }
 
+/* ------------------------------------------------------------- entrance */
+/* Short staggered rise for cards and rows when a screen becomes active.
+   Transform/opacity only, and the class is removed after the run so it never
+   fights with press or drag transforms. */
+.screen-stagger .hero,
+.screen-stagger .list-item,
+.screen-stagger .chain-row,
+.screen-stagger .card,
+.screen-stagger .control-card,
+.screen-stagger .empty-state {
+  animation: m3-rise 380ms var(--md-sys-motion-spring-fast-spatial) backwards;
+  animation-delay: calc(var(--stagger, 0) * 26ms);
+}
+
+@keyframes m3-rise {
+  from {
+    opacity: 0;
+    transform: translateY(10px) scale(0.99);
+  }
+  to {
+    opacity: 1;
+    transform: none;
+  }
+}
+
+/* ------------------------------------------------------------- responsive */
+/* Compact phones: tighter gutters and a slightly smaller hero. */
+@media (max-width: 380px) {
+  :root {
+    --app-gutter: 12px;
+  }
+
+  .t-headline {
+    font-size: 25px;
+    line-height: 32px;
+  }
+
+  .screen-content {
+    gap: var(--sp-5);
+  }
+}
+
+/* Large phones and foldables: cap the reading width instead of stretching. */
+@media (min-width: 600px) {
+  :root {
+    --app-width: 600px;
+    --app-gutter: 24px;
+  }
+
+  .screen-content {
+    width: 100%;
+    max-width: 560px;
+    margin-inline: auto;
+  }
+
+  /* Keep the top bar's controls on the same optical column as the content. */
+  .app-bar {
+    padding-inline: calc((100% - 560px) / 2);
+  }
+}
+
+@media (min-width: 840px) {
+  :root {
+    --app-width: 840px;
+  }
+
+  .screen-content {
+    max-width: 720px;
+  }
+
+  .app-bar {
+    padding-inline: calc((100% - 720px) / 2);
+  }
+}
+
+/* Landscape phones: the vertical budget is the scarce resource. */
+@media (max-height: 500px) and (orientation: landscape) {
+  :root {
+    --app-bar-height: 56px;
+    --nav-bar-height: 64px;
+  }
+
+  .hero {
+    padding-top: var(--sp-3);
+  }
+
+  .screen-content {
+    gap: var(--sp-4);
+    padding-bottom: calc(80px + var(--safe-bottom));
+  }
+
+  .sheet {
+    max-height: 92vh;
+  }
+}
+
 /* ---------------------------------------------------------- reduced motion */
 @media (prefers-reduced-motion: reduce) {
   .screen-active,
@@ -1830,5 +2020,15 @@ button {
 
   .progress[data-indeterminate="true"] .progress-bar {
     animation-duration: 2.5s;
+  }
+
+  .screen-stagger .hero,
+  .screen-stagger .list-item,
+  .screen-stagger .chain-row,
+  .screen-stagger .card,
+  .screen-stagger .control-card,
+  .screen-stagger .empty-state,
+  .nav-item[aria-current="page"] .nav-indicator {
+    animation: none !important;
   }
 }

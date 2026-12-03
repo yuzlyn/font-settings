@@ -211,7 +211,8 @@ export function buildRoleScreen(ctx, role) {
     hasVariable = chain.some((font) => font.variable);
 
     countChip.hidden = chain.length === 0;
-    countChip.textContent = t("fontCountUnitCount", { count: chain.length });
+    const countLabel = t("fontCountUnitCount", { count: chain.length });
+    if (countChip.textContent !== countLabel) countChip.textContent = countLabel;
 
     renderChain();
     renderControls();
