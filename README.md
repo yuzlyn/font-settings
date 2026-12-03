@@ -1,17 +1,20 @@
 # Font Settings
 
 - 作者：**yuzlyn**
-- 版本：**v2.5.3**
+- 版本：**v2.5.4**
 - 模块 ID：`font-settings`
 
-这是一个适用于 Android 8.0+ 的通用 KernelSU 字体模块，不限定手机品牌或 ROM。模块提供离线 WebUI，中文与西文各自可上传多个 `.ttf` 字体并按顺序组成 font-family 回退链（缺字自动回退，支持拖拽排序），上传可变字体后可调节 `100`–`900` 字重，并可选择内置 iOS、Google、Blobmoji、Facebook Emoji 或上传自定义 `.ttf/.otf`。所有替换均通过 KernelSU systemless mount 生效，不直接修改系统分区。
+这是一个适用于 Android 8.0+ 的通用 KernelSU 字体模块，不限定手机品牌或 ROM。模块提供离线 WebUI，中文与西文各自可上传多个 `.ttf` 字体并按顺序组成 font-family 回退链（缺字自动回退，支持拖拽排序），上传可变字体后可调节 `100`–`900` 字重，并可自订 Emoji（上传自己的 `.ttf/.otf`；自 v2.5.4 起不再内置 Emoji 套件）。所有替换均通过 KernelSU systemless mount 生效，不直接修改系统分区。
 
 **已适配 ColorOS 17（Android 17）**，ColorOS 16 同样支持；Android 17 把 `fonts.xml` 降级为兼容文件、默认字体改由 `font_fallback.xml` 提供，本版已按新结构处理。
 
 ## 下载
 
-- 完整包：[font-settings_v2.5.3_KSU.zip](https://github.com/yuzlyn/font-settings/releases/download/v2.5.3/font-settings_v2.5.3_KSU.zip)，`170,889,372` 字节，SHA-256：`2A92FD0E321FAFC4B1F16254255B8D01053D464CEECFF38D9B1EF17FEDD285AF`。
-- 精简包：[font-settings_v2.5.3_lite_KSU.zip](https://github.com/yuzlyn/font-settings/releases/download/v2.5.3/font-settings_v2.5.3_lite_KSU.zip)，`25,168,632` 字节，SHA-256：`E38EFA09D7467476E91CFD69C8B120684D7A77E54101F42DA8E40121F58BA04F`；移除 iOS、Google、Blobmoji、Facebook 四套内置 Emoji，仍可保持系统默认或上传自定义 Emoji。
+- [font-settings_v2.5.4_KSU.zip](https://github.com/yuzlyn/font-settings/releases/download/v2.5.4/font-settings_v2.5.4_KSU.zip)，`25,174,901` 字节，SHA-256：`7BDF4BA7821CDEB142FC5D890F9298F4F3D197561C4DE17B45ABC229BD43E10D`。
+
+自 v2.5.4 起只有单一安装包：内置 Emoji 套件已移除，Emoji 仅保留「系統預設」与「自行上传」两种；原先的完整包/精简包之分随之取消。
+
+v2.5.4 移除内置 Emoji 套件（iOS / Google / Blobmoji / Facebook，约 146 MB），安装包由 163 MB 降到 25 MB，升级时自动把旧的 Emoji 选择回落为系统默认并清理覆盖文件。新增 `.ttc` / `.otf` 上传：TTC 会按界面语言挑选 SC/TC 字面并抽出单一 face，CFF 轮廓原样保留。顶栏重写为安全区拥有者（`64dp + 状态栏`，滚动只换材质不改变高度/内距/字号，横屏避开刘海）；排版改为分轨缩放——文字跟随系统字级 1:1、图标 70%、间距 45%、容器不变，桌面端自动切换左侧导航栏。本机 WebUI 的 `cgi-bin/exec` 增加命令白名单，只放行模块实际使用的 11 类命令，堵死任意 root 执行。
 
 v2.5.3 适配 Android 17 / ColorOS 17。系统升级后模块原先会沿用升级前备份的 ROM 字体配置来生成 overlay，导致替换字体与新版系统的字体表对不上（表现为字体完全没生效），现在会比较备份与系统实际文件，不一致时重新抓取。Android 17 把 `fonts.xml` 降级为兼容文件，`sans-serif` 改由 `font_fallback.xml` 的单个可变槽位提供，直接改写会让替换后只剩 400 字重、粗体退化为伪粗体，现已自动展开为 `100`–`900` 九档，并补充 `roboto` family 映射。另修正运行期生成的配置文件 SELinux 标签（`adb_data_file` → `system_file`），避免 `system_server` 读取被拒导致整份字体配置加载失败。
 
