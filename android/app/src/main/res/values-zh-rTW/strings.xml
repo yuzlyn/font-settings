@@ -1,0 +1,16 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="app_name">字體設定</string>
+    <string name="loading_root">正在連線 root…</string>
+    <string name="loading_module">正在載入模組介面…</string>
+    <string name="root_denied_title">未取得 root 權限</string>
+    <string name="root_denied_message">請在 KernelSU（或 Magisk / APatch）中授予本應用程式 root 權限，然後重試。</string>
+    <string name="module_missing_title">未安裝字型模組</string>
+    <string name="module_missing_message">請先在 KernelSU 中安裝 font-settings 模組，並確認模組已啟用、未被移除，然後重試。</string>
+    <string name="module_disabled_title">模組已停用</string>
+    <string name="module_disabled_message">模組處於停用或待移除狀態，字型不會在開機時掛載。可以先在 KernelSU 中啟用模組，或仍然開啟介面修改設定。</string>
+    <string name="webui_failed_title">無法載入模組介面</string>
+    <string name="open_anyway">仍然開啟</string>
+    <string name="retry">重試</string>
+    <string name="quit">結束</string>
+</resources>

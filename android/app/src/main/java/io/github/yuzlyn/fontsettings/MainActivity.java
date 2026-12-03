@@ -16,6 +16,7 @@ import android.view.ViewGroup;
 import android.view.WindowInsets;
 import android.webkit.ValueCallback;
 import android.webkit.WebChromeClient;
+import android.webkit.WebResourceError;
 import android.webkit.WebResourceRequest;
 import android.webkit.WebSettings;
 import android.webkit.WebView;
@@ -26,6 +27,9 @@ import android.widget.ProgressBar;
 import android.widget.TextView;
 
 import java.io.File;
+import java.io.InputStream;
+import java.net.HttpURLConnection;
+import java.net.URL;
 
 /**
  * Front-end host for the font-settings KernelSU module.
@@ -37,6 +41,7 @@ import java.io.File;
  */
 public final class MainActivity extends Activity {
     private static final int REQUEST_FILE = 1001;
+    private static final String LOCAL_UI_URL = "http://127.0.0.1:7125";
 
     private static final String[] MODULE_DIRS = {
             "/data/adb/modules_update/font-settings",
@@ -51,6 +56,8 @@ public final class MainActivity extends Activity {
     private TextView loadingLabel;
     private RootBridge bridge;
     private ValueCallback<Uri[]> fileCallback;
+    private boolean usingLocalService;
+    private boolean serviceFallbackTried;
 
     @Override
     protected void onCreate(Bundle savedInstanceState) {
@@ -98,9 +105,17 @@ public final class MainActivity extends Activity {
         settings.setAllowContentAccess(true);
         settings.setAllowFileAccessFromFileURLs(true);
         settings.setAllowUniversalAccessFromFileURLs(true);
+        // Honour <meta name="viewport" content="width=device-width">. Without
+        // this the WebView falls back to a desktop-width layout and scales the
+        // whole page down, which looks like a broken zoom level.
+        settings.setUseWideViewPort(true);
+        settings.setLoadWithOverviewMode(true);
+        // Purely CSS-driven UI: keep one CSS pixel = one dp, and ignore the
+        // system font scale so the preview and the chrome keep their metrics.
+        settings.setTextZoom(100);
         settings.setSupportZoom(false);
         settings.setBuiltInZoomControls(false);
-        settings.setTextZoom(100);
+        settings.setDisplayZoomControls(false);
         settings.setMediaPlaybackRequiresUserGesture(true);
         if (Build.VERSION.SDK_INT >= 33) {
             settings.setAlgorithmicDarkeningAllowed(false);
@@ -111,7 +126,6 @@ public final class MainActivity extends Activity {
         WebView.setWebContentsDebuggingEnabled(false);
 
         bridge = new RootBridge(webView);
-        webView.addJavascriptInterface(bridge, "ksu");
 
         webView.setWebViewClient(new WebViewClient() {
             @Override
@@ -121,9 +135,25 @@ public final class MainActivity extends Activity {
             }
 
             @Override
+            public void onReceivedError(WebView view, WebResourceRequest request,
+                                        WebResourceError error) {
+                // The loopback server died between the probe and the load; fall
+                // back to the bundled copy instead of showing a blank page.
+                if (request.isForMainFrame() && usingLocalService && !serviceFallbackTried) {
+                    serviceFallbackTried = true;
+                    usingLocalService = false;
+                    startBootstrap();
+                }
+            }
+
+            @Override
             public boolean shouldOverrideUrlLoading(WebView view, WebResourceRequest request) {
                 Uri uri = request.getUrl();
                 if ("file".equals(uri.getScheme())) {
+                    return false;
+                }
+                if (usingLocalService && uri.getHost() != null
+                        && ("127.0.0.1".equals(uri.getHost()) || "localhost".equals(uri.getHost()))) {
                     return false;
                 }
                 try {
@@ -190,8 +220,59 @@ public final class MainActivity extends Activity {
     }
 
     private void startBootstrap() {
-        setLoading(getString(R.string.loading_root));
-        new Thread(this::bootstrap, "font-settings-bootstrap").start();
+        setLoading(getString(R.string.loading_module));
+        new Thread(() -> {
+            if (localServiceReady()) {
+                loadLocalService();
+                return;
+            }
+            if (!serviceFallbackTried) {
+                serviceFallbackTried = true;
+                setLoading(getString(R.string.loading_root));
+            }
+            bootstrap();
+        }, "font-settings-bootstrap").start();
+    }
+
+    /**
+     * The module already runs its own WebUI server on loopback and that
+     * server's CGI endpoint executes as root, so this app does not need a su
+     * grant of its own. Loading the same URL a browser would use also removes
+     * any chance of the WebView picking a different zoom level than expected.
+     */
+    private boolean localServiceReady() {
+        HttpURLConnection connection = null;
+        try {
+            connection = (HttpURLConnection) new URL(LOCAL_UI_URL + "/index.html").openConnection();
+            connection.setConnectTimeout(700);
+            connection.setReadTimeout(1500);
+            connection.setInstanceFollowRedirects(false);
+            if (connection.getResponseCode() != 200) {
+                return false;
+            }
+            try (InputStream stream = connection.getInputStream()) {
+                byte[] probe = new byte[64];
+                return stream.read(probe) > 0;
+            }
+        } catch (Exception ignored) {
+            return false;
+        } finally {
+            if (connection != null) {
+                connection.disconnect();
+            }
+        }
+    }
+
+    private void loadLocalService() {
+        runOnUiThread(() -> {
+            if (!isAlive()) return;
+            usingLocalService = true;
+            // app.js prefers window.ksu over the HTTP transport. Leaving the
+            // interface out lets it auto-detect the local service instead.
+            webView.removeJavascriptInterface("ksu");
+            loading.setVisibility(View.GONE);
+            webView.loadUrl(LOCAL_UI_URL + "/index.html");
+        });
     }
 
     private void bootstrap() {
@@ -241,6 +322,8 @@ public final class MainActivity extends Activity {
 
         runOnUiThread(() -> {
             if (!isAlive()) return;
+            usingLocalService = false;
+            webView.addJavascriptInterface(bridge, "ksu");
             loading.setVisibility(View.GONE);
             webView.loadUrl("file://" + index.getAbsolutePath());
         });

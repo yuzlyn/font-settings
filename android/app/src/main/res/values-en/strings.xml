@@ -1,0 +1,16 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="app_name">Font Settings</string>
+    <string name="loading_root">Connecting to root…</string>
+    <string name="loading_module">Loading the module interface…</string>
+    <string name="root_denied_title">No root access</string>
+    <string name="root_denied_message">Grant root to this app in KernelSU (or Magisk / APatch), then try again.</string>
+    <string name="module_missing_title">Font module not installed</string>
+    <string name="module_missing_message">Install the font-settings module in KernelSU first, make sure it is enabled and not marked for removal, then try again.</string>
+    <string name="module_disabled_title">Module disabled</string>
+    <string name="module_disabled_message">The module is disabled or pending removal, so fonts will not be mounted at boot. Enable it in KernelSU first, or open the interface anyway to change settings.</string>
+    <string name="webui_failed_title">Cannot load the module interface</string>
+    <string name="open_anyway">Open anyway</string>
+    <string name="retry">Retry</string>
+    <string name="quit">Quit</string>
+</resources>
