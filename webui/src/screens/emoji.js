@@ -79,8 +79,7 @@ export function buildEmojiScreen(ctx) {
 
     <div class="screen-content">
       <div class="hero">
-        <h2 class="hero-title t-headline">${escapeHtml(t("emojiSettings"))}</h2>
-        <p class="hero-sub t-body">${escapeHtml(t("emojiScreenHint"))}</p>
+                <p class="hero-sub t-body">${escapeHtml(t("emojiScreenHint"))}</p>
       </div>
 
       <section class="card" data-tone="container">

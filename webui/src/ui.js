@@ -357,9 +357,20 @@ export function wireAppBarScroll(screen) {
   const bar = screen.querySelector(".app-bar");
   if (!bar) return;
   let frame = 0;
+  // Hysteresis: the translucent treatment comes in at 8px and only leaves
+  // below 2px, so a finger resting near the threshold cannot flicker it.
+  let scrolled = screen.scrollTop > 8;
+  bar.dataset.scrolled = String(scrolled);
   const sync = () => {
     frame = 0;
-    bar.dataset.scrolled = String(screen.scrollTop > 8);
+    const top = screen.scrollTop;
+    if (!scrolled && top > 8) {
+      scrolled = true;
+      bar.dataset.scrolled = "true";
+    } else if (scrolled && top < 2) {
+      scrolled = false;
+      bar.dataset.scrolled = "false";
+    }
   };
   screen.addEventListener("scroll", () => {
     if (!frame) frame = requestAnimationFrame(sync);

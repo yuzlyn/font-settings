@@ -42,10 +42,8 @@ export function buildMenuScreen(ctx) {
     <div class="screen-content">
       <div class="hero">
         <div class="hero-eyebrow">
-          <span class="t-label">Font Settings</span>
           <span class="t-label" data-version></span>
         </div>
-        <h2 class="hero-title t-display">${escapeHtml(t("appTitle"))}</h2>
         <p class="hero-sub t-body">${escapeHtml(t("heroSubtitle"))}</p>
         <div class="chip-row" data-chips>
           <span class="chip" data-tone="primary">

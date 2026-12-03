@@ -50,8 +50,7 @@ export function buildRoleScreen(ctx, role) {
 
     <div class="screen-content">
       <div class="hero">
-        <h2 class="hero-title t-headline">${escapeHtml(t(copy.titleKey))}</h2>
-        <p class="hero-sub t-body">${escapeHtml(t("chainHint"))}</p>
+                <p class="hero-sub t-body">${escapeHtml(t("chainHint"))}</p>
       </div>
 
       <div class="progress-wrap" data-progress hidden>

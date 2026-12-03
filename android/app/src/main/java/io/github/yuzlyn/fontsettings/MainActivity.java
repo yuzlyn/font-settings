@@ -12,6 +12,7 @@ import android.net.Uri;
 import android.os.Build;
 import android.os.Bundle;
 import android.view.View;
+import android.view.DisplayCutout;
 import android.view.ViewGroup;
 import android.view.WindowInsets;
 import android.webkit.ValueCallback;
@@ -60,6 +61,8 @@ public final class MainActivity extends Activity {
     private boolean serviceFallbackTried;
     private int insetTopPx;
     private int insetBottomPx;
+    private int insetLeftPx;
+    private int insetRightPx;
 
     @Override
     protected void onCreate(Bundle savedInstanceState) {
@@ -221,8 +224,11 @@ public final class MainActivity extends Activity {
         root.setOnApplyWindowInsetsListener((view, insets) -> {
             // Stable insets: the keyboard opening must not push the bottom
             // navigation up, it only shrinks the sheet above the IME.
-            insetTopPx = insets.getStableInsetTop();
-            insetBottomPx = insets.getStableInsetBottom();
+            DisplayCutout cutout = insets.getDisplayCutout();
+            insetTopPx = Math.max(insets.getStableInsetTop(), safeInset(cutout, 0));
+            insetBottomPx = Math.max(insets.getStableInsetBottom(), safeInset(cutout, 3));
+            insetLeftPx = Math.max(insets.getStableInsetLeft(), safeInset(cutout, 1));
+            insetRightPx = Math.max(insets.getStableInsetRight(), safeInset(cutout, 2));
             pushInsets();
             return insets;
         });
@@ -252,6 +258,19 @@ public final class MainActivity extends Activity {
                         + value + "');})()", null);
     }
 
+    /** Reads one side of the display cutout: 0 top, 1 left, 2 right, 3 bottom. */
+    private static int safeInset(DisplayCutout cutout, int side) {
+        if (cutout == null) {
+            return 0;
+        }
+        switch (side) {
+            case 0: return cutout.getSafeInsetTop();
+            case 1: return cutout.getSafeInsetLeft();
+            case 2: return cutout.getSafeInsetRight();
+            default: return cutout.getSafeInsetBottom();
+        }
+    }
+
     /** Hands the bar insets to the page as CSS pixels; the page owns layout. */
     private void pushInsets() {
         if (webView == null) {
@@ -263,7 +282,9 @@ public final class MainActivity extends Activity {
         }
         String js = "(function(){var s=document.documentElement.style;"
                 + "s.setProperty('--inset-top','" + (insetTopPx / density) + "px');"
-                + "s.setProperty('--inset-bottom','" + (insetBottomPx / density) + "px');})()";
+                + "s.setProperty('--inset-bottom','" + (insetBottomPx / density) + "px');"
+                + "s.setProperty('--inset-left','" + (insetLeftPx / density) + "px');"
+                + "s.setProperty('--inset-right','" + (insetRightPx / density) + "px');})()";
         webView.evaluateJavascript(js, null);
     }
 

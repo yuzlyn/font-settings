@@ -30,8 +30,7 @@ export function buildAboutScreen(ctx) {
 
     <div class="screen-content">
       <div class="hero">
-        <h2 class="hero-title t-headline">${escapeHtml(t("aboutTitle"))}</h2>
-        <p class="hero-sub t-body">${escapeHtml(t("aboutSubtitle"))}</p>
+                <p class="hero-sub t-body">${escapeHtml(t("aboutSubtitle"))}</p>
       </div>
       <div data-about></div>
       <div data-links></div>

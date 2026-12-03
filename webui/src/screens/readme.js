@@ -34,8 +34,7 @@ export function buildReadmeScreen(ctx) {
 
     <div class="screen-content readme">
       <div class="hero">
-        <h2 class="hero-title t-headline">Font Settings</h2>
-        <p class="hero-sub t-body">${escapeHtml(t("readmeTagline"))}</p>
+                <p class="hero-sub t-body">${escapeHtml(t("readmeTagline"))}</p>
       </div>
       ${section("readmeFeaturesTitle", listItems("readmeFeatures"))}
       ${section("readmeCompatTitle", listItems("readmeCompat"))}

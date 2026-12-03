@@ -71,7 +71,7 @@ adb reboot`,readmeLinksTitle:"Links",heroSubtitle:"Chinese and Latin fallback ch
       <span class="sheet-handle" aria-hidden="true"></span>
       <h2 class="sheet-title t-headline-small">${c(e)}</h2>
       <div class="sheet-body">${a}${i}</div>
-    </div>`,onReady:({scrim:r,close:s})=>{r.querySelector(".sheet-body").addEventListener("click",l=>{let f=l.target instanceof Element?l.target.closest("[data-value]"):null;!f||f.disabled||s(f.dataset.value)})}})}function U(e){let t=e.querySelector(".app-bar");if(!t)return;let n=0,a=()=>{n=0,t.dataset.scrolled=String(e.scrollTop>8)};e.addEventListener("scroll",()=>{n||(n=requestAnimationFrame(a))},{passive:!0}),a()}function H(e){let t=E('<div class="list-group"></div>');return e.forEach((n,a)=>{let i=e.length===1?"only":a===0?"first":a===e.length-1?"last":"middle",r=n.tone?` data-tone="${n.tone}"`:"",s=!!n.onClick,l=E(`<div class="list-item"${s?' role="button" tabindex="0"':""} data-shape="${i}"${r}${n.disabled?' aria-disabled="true"':""}>
+    </div>`,onReady:({scrim:r,close:s})=>{r.querySelector(".sheet-body").addEventListener("click",l=>{let f=l.target instanceof Element?l.target.closest("[data-value]"):null;!f||f.disabled||s(f.dataset.value)})}})}function U(e){let t=e.querySelector(".app-bar");if(!t)return;let n=0,a=e.scrollTop>8;t.dataset.scrolled=String(a);let i=()=>{n=0;let r=e.scrollTop;!a&&r>8?(a=!0,t.dataset.scrolled="true"):a&&r<2&&(a=!1,t.dataset.scrolled="false")};e.addEventListener("scroll",()=>{n||(n=requestAnimationFrame(i))},{passive:!0}),i()}function H(e){let t=E('<div class="list-group"></div>');return e.forEach((n,a)=>{let i=e.length===1?"only":a===0?"first":a===e.length-1?"last":"middle",r=n.tone?` data-tone="${n.tone}"`:"",s=!!n.onClick,l=E(`<div class="list-item"${s?' role="button" tabindex="0"':""} data-shape="${i}"${r}${n.disabled?' aria-disabled="true"':""}>
       ${n.leading?`<span class="list-leading">${v(n.leading,{filled:!!n.leadingFilled})}</span>`:""}
       <span class="list-body">
         <span class="list-headline">${c(n.headline)}</span>
@@ -105,10 +105,8 @@ adb reboot`,readmeLinksTitle:"Links",heroSubtitle:"Chinese and Latin fallback ch
     <div class="screen-content">
       <div class="hero">
         <div class="hero-eyebrow">
-          <span class="t-label">Font Settings</span>
           <span class="t-label" data-version></span>
         </div>
-        <h2 class="hero-title t-display">${c(o("appTitle"))}</h2>
         <p class="hero-sub t-body">${c(o("heroSubtitle"))}</p>
         <div class="chip-row" data-chips>
           <span class="chip" data-tone="primary">
@@ -158,8 +156,7 @@ adb reboot`,readmeLinksTitle:"Links",heroSubtitle:"Chinese and Latin fallback ch
 
     <div class="screen-content">
       <div class="hero">
-        <h2 class="hero-title t-headline">${c(o("emojiSettings"))}</h2>
-        <p class="hero-sub t-body">${c(o("emojiScreenHint"))}</p>
+                <p class="hero-sub t-body">${c(o("emojiScreenHint"))}</p>
       </div>
 
       <section class="card" data-tone="container">
@@ -201,8 +198,7 @@ adb reboot`,readmeLinksTitle:"Links",heroSubtitle:"Chinese and Latin fallback ch
 
     <div class="screen-content">
       <div class="hero">
-        <h2 class="hero-title t-headline">${c(o(n.titleKey))}</h2>
-        <p class="hero-sub t-body">${c(o("chainHint"))}</p>
+                <p class="hero-sub t-body">${c(o("chainHint"))}</p>
       </div>
 
       <div class="progress-wrap" data-progress hidden>
@@ -249,8 +245,7 @@ adb reboot`,readmeLinksTitle:"Links",heroSubtitle:"Chinese and Latin fallback ch
 
     <div class="screen-content">
       <div class="hero">
-        <h2 class="hero-title t-headline">${c(o("aboutTitle"))}</h2>
-        <p class="hero-sub t-body">${c(o("aboutSubtitle"))}</p>
+                <p class="hero-sub t-body">${c(o("aboutSubtitle"))}</p>
       </div>
       <div data-about></div>
       <div data-links></div>
@@ -270,8 +265,7 @@ adb reboot`,readmeLinksTitle:"Links",heroSubtitle:"Chinese and Latin fallback ch
 
     <div class="screen-content readme">
       <div class="hero">
-        <h2 class="hero-title t-headline">Font Settings</h2>
-        <p class="hero-sub t-body">${c(o("readmeTagline"))}</p>
+                <p class="hero-sub t-body">${c(o("readmeTagline"))}</p>
       </div>
       ${we("readmeFeaturesTitle",ve("readmeFeatures"))}
       ${we("readmeCompatTitle",ve("readmeCompat"))}

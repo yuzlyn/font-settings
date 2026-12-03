@@ -80,6 +80,8 @@
   --nav-bar-height: 80px;
   --safe-bottom: var(--inset-bottom, env(safe-area-inset-bottom, 0px));
   --safe-top: var(--inset-top, env(safe-area-inset-top, 0px));
+  --safe-left: var(--inset-left, env(safe-area-inset-left, 0px));
+  --safe-right: var(--inset-right, env(safe-area-inset-right, 0px));
 
   /* Typeface */
   --font-brand: "Roboto Flex", "Noto Sans CJK SC", "Noto Sans SC", system-ui, sans-serif;
@@ -351,10 +353,10 @@ button {
   height: 100dvh;
   margin: 0 auto;
   overflow: hidden;
-  /* Edge-to-edge: the surface paints the status-bar band itself and pushes
-     its children below it. The bottom inset is handled by .nav-bar/.sheet so
-     the surface colour still runs under the gesture pill. */
-  padding-top: var(--safe-top);
+  /* Edge-to-edge. The app bar paints and pads the status-bar band itself, so
+     the surface must not add a second top inset; the bottom inset stays on
+     .nav-bar/.sheet so the surface colour runs under the gesture pill. */
+  padding-inline: var(--safe-left) var(--safe-right);
   background-color: var(--md-sys-color-surface);
 }
 
@@ -436,16 +438,28 @@ button {
   display: flex;
   align-items: center;
   gap: var(--sp-2);
-  height: var(--app-bar-height);
-  padding: 0 var(--sp-2) 0 var(--sp-1);
+  /* The bar is the safe area: 64dp of content plus the status-bar band, with
+     that band inside its own background. Sticky pins both, so the title can
+     never slide under the clock or the cutout. */
+  height: calc(var(--app-bar-height) + var(--safe-top));
+  /* .screen is a flex column: without this the bar is shrinkable and the
+     content squeezes it, which is what pushed the title into the status bar. */
+  flex-shrink: 0;
+  padding: var(--safe-top) var(--sp-2) 0 var(--sp-1);
   background-color: var(--md-sys-color-surface);
   transition:
     background-color var(--md-sys-motion-duration-short) var(--md-sys-motion-easing-standard),
     box-shadow var(--md-sys-motion-duration-short) var(--md-sys-motion-easing-standard);
 }
 
+/* Scrolled: the same height, padding and type — only the surface treatment
+   changes, to a translucent container with a hairline. Older WebViews without
+   color-mix keep the solid background above. */
 .app-bar[data-scrolled="true"] {
   background-color: var(--md-sys-color-surface-container);
+  background-color: color-mix(in srgb, var(--md-sys-color-surface-container) 92%, transparent);
+  -webkit-backdrop-filter: blur(16px) saturate(1.15);
+  backdrop-filter: blur(16px) saturate(1.15);
   box-shadow: 0 1px 0 var(--md-sys-color-outline-variant);
 }
 
@@ -453,30 +467,14 @@ button {
   margin: 0;
   padding-inline: var(--sp-1);
   font-family: var(--font-brand);
-  font-size: calc(20px * var(--type-scale));
+  /* Capped so a 1.3x system font cannot push the title out of the 64dp bar. */
+  font-size: clamp(18px, calc(20px * var(--type-scale)), 24px);
   font-weight: 700;
-  line-height: calc(28px * var(--type-scale));
+  line-height: 1.3;
   font-variation-settings: "wght" 700, "opsz" 20;
-  opacity: 0;
-  transform: translateY(4px);
-  transition:
-    opacity var(--md-sys-motion-duration-short) var(--md-sys-motion-easing-standard),
-    transform var(--md-sys-motion-duration-short) var(--md-sys-motion-easing-standard);
   white-space: nowrap;
   overflow: hidden;
   text-overflow: ellipsis;
-}
-
-.app-bar[data-scrolled="true"] .app-bar-title {
-  opacity: 1;
-  transform: none;
-}
-
-/* Secondary screens keep their title visible at the top: the hero is the
-   section, not the page, so the bar never looks empty. */
-.app-bar[data-title="always"] .app-bar-title {
-  opacity: 1;
-  transform: none;
 }
 
 .app-bar .app-emblem {
@@ -494,10 +492,6 @@ button {
 .app-bar .app-emblem .icon {
   font-size: calc(22px * var(--type-scale));
   font-variation-settings: "FILL" 1, "wght" 500, "GRAD" 0, "opsz" 24;
-}
-
-.app-bar[data-scrolled="true"] .app-emblem {
-  display: none;
 }
 
 /* --------------------------------------------------------------- icon button */
