@@ -1,0 +1,321 @@
+package io.github.yuzlyn.fontsettings;
+
+import android.app.Activity;
+import android.app.AlertDialog;
+import android.content.ActivityNotFoundException;
+import android.content.ClipData;
+import android.content.Intent;
+import android.content.res.Configuration;
+import android.graphics.Color;
+import android.graphics.drawable.ColorDrawable;
+import android.net.Uri;
+import android.os.Build;
+import android.os.Bundle;
+import android.view.View;
+import android.view.ViewGroup;
+import android.view.WindowInsets;
+import android.webkit.ValueCallback;
+import android.webkit.WebChromeClient;
+import android.webkit.WebResourceRequest;
+import android.webkit.WebSettings;
+import android.webkit.WebView;
+import android.webkit.WebViewClient;
+import android.widget.FrameLayout;
+import android.widget.LinearLayout;
+import android.widget.ProgressBar;
+import android.widget.TextView;
+
+import java.io.File;
+
+/**
+ * Front-end host for the font-settings KernelSU module.
+ *
+ * The module keeps doing the actual systemless font mounting; this activity
+ * only reproduces what the KernelSU manager's WebUI host provides:
+ * a root shell bridge, a file picker and a full-screen WebView. The UI itself
+ * is loaded from the installed module, so it always matches the module version.
+ */
+public final class MainActivity extends Activity {
+    private static final int REQUEST_FILE = 1001;
+
+    private static final String[] MODULE_DIRS = {
+            "/data/adb/modules_update/font-settings",
+            "/data/adb/modules/font-settings",
+            "/data/adb/modules_update/font_setting_coloros16",
+            "/data/adb/modules/font_setting_coloros16",
+    };
+
+    private FrameLayout root;
+    private WebView webView;
+    private LinearLayout loading;
+    private TextView loadingLabel;
+    private RootBridge bridge;
+    private ValueCallback<Uri[]> fileCallback;
+
+    @Override
+    protected void onCreate(Bundle savedInstanceState) {
+        super.onCreate(savedInstanceState);
+        buildLayout();
+        configureWebView();
+        applySystemBars();
+        applyWindowInsets();
+        startBootstrap();
+    }
+
+    private void buildLayout() {
+        root = new FrameLayout(this);
+        webView = new WebView(this);
+        webView.setVisibility(View.INVISIBLE);
+        root.addView(webView, new FrameLayout.LayoutParams(
+                ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.MATCH_PARENT));
+
+        loading = new LinearLayout(this);
+        loading.setOrientation(LinearLayout.VERTICAL);
+        loading.setGravity(android.view.Gravity.CENTER);
+        ProgressBar spinner = new ProgressBar(this);
+        loading.addView(spinner);
+        loadingLabel = new TextView(this);
+        loadingLabel.setTextColor(0xFF9AA0A6);
+        loadingLabel.setTextSize(14f);
+        LinearLayout.LayoutParams labelParams = new LinearLayout.LayoutParams(
+                ViewGroup.LayoutParams.WRAP_CONTENT, ViewGroup.LayoutParams.WRAP_CONTENT);
+        labelParams.topMargin = (int) (16 * getResources().getDisplayMetrics().density);
+        loading.addView(loadingLabel, labelParams);
+        root.addView(loading, new FrameLayout.LayoutParams(
+                ViewGroup.LayoutParams.WRAP_CONTENT, ViewGroup.LayoutParams.WRAP_CONTENT,
+                android.view.Gravity.CENTER));
+
+        setContentView(root, new ViewGroup.LayoutParams(
+                ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.MATCH_PARENT));
+    }
+
+    private void configureWebView() {
+        WebSettings settings = webView.getSettings();
+        settings.setJavaScriptEnabled(true);
+        settings.setDomStorageEnabled(true);
+        settings.setDatabaseEnabled(true);
+        settings.setAllowFileAccess(true);
+        settings.setAllowContentAccess(true);
+        settings.setAllowFileAccessFromFileURLs(true);
+        settings.setAllowUniversalAccessFromFileURLs(true);
+        settings.setSupportZoom(false);
+        settings.setBuiltInZoomControls(false);
+        settings.setTextZoom(100);
+        settings.setMediaPlaybackRequiresUserGesture(true);
+        if (Build.VERSION.SDK_INT >= 33) {
+            settings.setAlgorithmicDarkeningAllowed(false);
+        } else if (Build.VERSION.SDK_INT >= 29) {
+            settings.setForceDark(WebSettings.FORCE_DARK_OFF);
+        }
+        webView.setBackgroundColor(Color.TRANSPARENT);
+        WebView.setWebContentsDebuggingEnabled(false);
+
+        bridge = new RootBridge(webView);
+        webView.addJavascriptInterface(bridge, "ksu");
+
+        webView.setWebViewClient(new WebViewClient() {
+            @Override
+            public void onPageFinished(WebView view, String url) {
+                view.setVisibility(View.VISIBLE);
+                loading.setVisibility(View.GONE);
+            }
+
+            @Override
+            public boolean shouldOverrideUrlLoading(WebView view, WebResourceRequest request) {
+                Uri uri = request.getUrl();
+                if ("file".equals(uri.getScheme())) {
+                    return false;
+                }
+                try {
+                    startActivity(new Intent(Intent.ACTION_VIEW, uri));
+                } catch (ActivityNotFoundException ignored) {
+                    // No browser/activity for this link; keep the WebUI usable.
+                }
+                return true;
+            }
+        });
+
+        webView.setWebChromeClient(new WebChromeClient() {
+            @Override
+            public boolean onShowFileChooser(WebView view, ValueCallback<Uri[]> callback,
+                                             FileChooserParams params) {
+                if (fileCallback != null) {
+                    fileCallback.onReceiveValue(null);
+                }
+                fileCallback = callback;
+                try {
+                    startActivityForResult(params.createIntent(), REQUEST_FILE);
+                    return true;
+                } catch (ActivityNotFoundException error) {
+                    fileCallback = null;
+                    return false;
+                }
+            }
+        });
+    }
+
+    private void applySystemBars() {
+        boolean night = (getResources().getConfiguration().uiMode
+                & Configuration.UI_MODE_NIGHT_MASK) == Configuration.UI_MODE_NIGHT_YES;
+        int background = night ? 0xFF101014 : 0xFFFAFAFC;
+        getWindow().setBackgroundDrawable(new ColorDrawable(background));
+        root.setBackgroundColor(background);
+        getWindow().setStatusBarColor(Color.TRANSPARENT);
+        getWindow().setNavigationBarColor(Color.TRANSPARENT);
+        // Uses the pre-API-30 flags on purpose: referencing Insets /
+        // WindowInsetsController classes on API 26-29 can fail class
+        // verification even when the code path is guarded.
+        int flags = 0;
+        if (!night) {
+            flags |= View.SYSTEM_UI_FLAG_LIGHT_STATUS_BAR;
+            flags |= View.SYSTEM_UI_FLAG_LIGHT_NAVIGATION_BAR;
+        }
+        getWindow().getDecorView().setSystemUiVisibility(flags);
+    }
+
+    private void applyWindowInsets() {
+        if (Build.VERSION.SDK_INT < 30) {
+            // The platform already fits the content below the system bars.
+            return;
+        }
+        getWindow().setDecorFitsSystemWindows(false);
+        root.setOnApplyWindowInsetsListener((view, insets) -> {
+            view.setPadding(
+                    insets.getSystemWindowInsetLeft(),
+                    insets.getSystemWindowInsetTop(),
+                    insets.getSystemWindowInsetRight(),
+                    insets.getSystemWindowInsetBottom());
+            return insets;
+        });
+    }
+
+    private void startBootstrap() {
+        setLoading(getString(R.string.loading_root));
+        new Thread(this::bootstrap, "font-settings-bootstrap").start();
+    }
+
+    private void bootstrap() {
+        RootShell.Result identity = RootShell.run("id", 120000L);
+        if (!identity.output.contains("uid=0")) {
+            showFatal(getString(R.string.root_denied_title),
+                    getString(R.string.root_denied_message), this::startBootstrap);
+            return;
+        }
+
+        setLoading(getString(R.string.loading_module));
+        String moduleDir = findModuleDir();
+        if (moduleDir == null) {
+            showFatal(getString(R.string.module_missing_title),
+                    getString(R.string.module_missing_message), this::startBootstrap);
+            return;
+        }
+
+        File webroot = new File(getCacheDir(), "webroot");
+        String uid = String.valueOf(android.os.Process.myUid());
+        String destination = quote(webroot.getAbsolutePath());
+        String command = "rm -rf " + destination
+                + " && cp -r " + quote(moduleDir + "/webroot") + " " + destination
+                + " && chown -R " + uid + ":" + uid + " " + destination
+                + " && chmod -R u+rwX " + destination
+                + " && (restorecon -R " + destination + " 2>/dev/null"
+                + " || chcon -R u:object_r:app_data_file:s0 " + destination + " 2>/dev/null || true)";
+        RootShell.Result copied = RootShell.run(command, 60000L);
+        File index = new File(webroot, "index.html");
+        if (copied.code != 0 || !index.isFile()) {
+            showFatal(getString(R.string.webui_failed_title),
+                    trim(copied.output, 500), this::startBootstrap);
+            return;
+        }
+
+        runOnUiThread(() -> {
+            loading.setVisibility(View.GONE);
+            webView.loadUrl("file://" + index.getAbsolutePath());
+        });
+    }
+
+    private String findModuleDir() {
+        for (String candidate : MODULE_DIRS) {
+            RootShell.Result result = RootShell.run(
+                    "test -f " + quote(candidate + "/webroot/index.html") + " && echo ok", 10000L);
+            if (result.code == 0 && result.output.trim().equals("ok")) {
+                return candidate;
+            }
+        }
+        return null;
+    }
+
+    private static String quote(String value) {
+        return "'" + value.replace("'", "'\\''") + "'";
+    }
+
+    private static String trim(String value, int limit) {
+        if (value == null) {
+            return "";
+        }
+        String text = value.trim();
+        return text.length() <= limit ? text : text.substring(0, limit) + "…";
+    }
+
+    private void setLoading(String message) {
+        runOnUiThread(() -> {
+            loading.setVisibility(View.VISIBLE);
+            webView.setVisibility(View.INVISIBLE);
+            loadingLabel.setText(message);
+        });
+    }
+
+    private void showFatal(String title, String message, Runnable retry) {
+        runOnUiThread(() -> new AlertDialog.Builder(this)
+                .setTitle(title)
+                .setMessage(message)
+                .setCancelable(false)
+                .setPositiveButton(R.string.retry, (dialog, which) -> retry.run())
+                .setNegativeButton(R.string.quit, (dialog, which) -> finish())
+                .show());
+    }
+
+    @Override
+    protected void onActivityResult(int requestCode, int resultCode, Intent data) {
+        super.onActivityResult(requestCode, resultCode, data);
+        if (requestCode != REQUEST_FILE) {
+            return;
+        }
+        Uri[] result = null;
+        if (resultCode == RESULT_OK && data != null) {
+            if (data.getClipData() != null) {
+                ClipData clip = data.getClipData();
+                result = new Uri[clip.getItemCount()];
+                for (int index = 0; index < clip.getItemCount(); index += 1) {
+                    result[index] = clip.getItemAt(index).getUri();
+                }
+            } else if (data.getData() != null) {
+                result = new Uri[]{data.getData()};
+            }
+        }
+        if (fileCallback != null) {
+            fileCallback.onReceiveValue(result);
+            fileCallback = null;
+        }
+    }
+
+    @Override
+    public void onBackPressed() {
+        if (webView != null && webView.canGoBack()) {
+            webView.goBack();
+            return;
+        }
+        super.onBackPressed();
+    }
+
+    @Override
+    protected void onDestroy() {
+        if (bridge != null) {
+            bridge.shutdown();
+        }
+        if (webView != null) {
+            webView.destroy();
+            webView = null;
+        }
+        super.onDestroy();
+    }
+}

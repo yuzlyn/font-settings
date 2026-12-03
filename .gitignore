@@ -26,3 +26,9 @@ Thumbs.db
 
 # Generated frontend screenshots
 webui/.screenshots/
+
+# Android app build output and machine-local configuration
+android/local.properties
+android/.gradle/
+android/build/
+android/app/build/

@@ -1,0 +1,31 @@
+apply plugin: "com.android.application"
+
+android {
+    namespace "io.github.yuzlyn.fontsettings"
+    compileSdk 37
+
+    defaultConfig {
+        applicationId "io.github.yuzlyn.fontsettings"
+        minSdk 26
+        targetSdk 37
+        versionCode 1
+        versionName "1.0.0"
+    }
+
+    buildTypes {
+        release {
+            // TODO: replace with a private signing config before publishing.
+            signingConfig signingConfigs.debug
+            minifyEnabled false
+        }
+    }
+
+    compileOptions {
+        sourceCompatibility JavaVersion.VERSION_17
+        targetCompatibility JavaVersion.VERSION_17
+    }
+
+    lint {
+        abortOnError false
+    }
+}
