@@ -15,7 +15,14 @@ case "$length" in
   [0-9][0-9][0-9][0-9][0-9][0-9][0-9]*) length=1000000 ;;
 esac
 
-command="$(dd bs=1 count="$length" 2>/dev/null)"
+# Buffered read: `dd bs=1` performed one read(2) per byte, which dominated the
+# latency of every HTTP-bridge call and every upload chunk. The 1 MB cap above
+# stays as the guard, so the fallback keeps the same upper bound.
+if command -v head >/dev/null 2>&1; then
+  command="$(head -c "$length" 2>/dev/null)"
+else
+  command="$(dd bs=65536 count=$((length / 65536 + 1)) 2>/dev/null)"
+fi
 
 reply() {
   printf 'HTTP/1.1 %s\r\n' "$1"

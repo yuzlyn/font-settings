@@ -1,0 +1,9 @@
+#!/system/bin/sh
+# Cheap reachability probe for the local WebUI server. The WebUI calls this
+# before choosing the raw-binary upload transport over the argv-based bridge.
+
+printf 'HTTP/1.1 200 OK\r\n'
+printf 'Content-Type: text/plain; charset=utf-8\r\n'
+printf 'Access-Control-Allow-Origin: *\r\n'
+printf 'Cache-Control: no-store\r\n\r\n'
+printf 'ok\n'

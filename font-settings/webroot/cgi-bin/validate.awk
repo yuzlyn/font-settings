@@ -31,9 +31,21 @@ END {
     print "OK"; exit
   }
 
-  # Permission self-heal.
-  if (cmd ~ ("^chmod 0755 '" D "/tools/fontctl\\.sh' '" D "/tools/fontconfig\\.sh' '" D "/webroot/cgi-bin/exec' 2>/dev/null; echo ok$")) {
-    print "OK"; exit
+  # Permission self-heal. Every quoted path has to live under one module root,
+  # and only the scripts the WebUI actually needs are accepted.
+  if (cmd ~ "^chmod 0755 ('[^']+' )+2>/dev/null; echo ok$") {
+    n = split(cmd, quoted, "'")
+    if (n != 7 && n != 9 && n != 11) { print "DENY"; exit }
+    root = quoted[2]
+    sub(/\/tools\/fontctl\.sh$/, "", root)
+    if (root !~ ("^" D "$")) { print "DENY"; exit }
+    ok = (quoted[2] == root "/tools/fontctl.sh") && (quoted[4] == root "/tools/fontconfig.sh")
+    for (i = 6; i < n; i += 2) {
+      entry = quoted[i]
+      if (entry != root "/webroot/cgi-bin/exec" && entry != root "/webroot/cgi-bin/put" && entry != root "/webroot/cgi-bin/ping") ok = 0
+    }
+    if (ok) { print "OK"; exit }
+    print "DENY"; exit
   }
 
   # ---- read a device file in chunks -------------------------------------

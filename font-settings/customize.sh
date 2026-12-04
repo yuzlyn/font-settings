@@ -114,7 +114,7 @@ set_perm "$MODPATH/action.sh" 0 0 0755
 set_perm "$MODPATH/tools/fontctl.sh" 0 0 0755
 set_perm "$MODPATH/tools/fontconfig.sh" 0 0 0755
 set_perm "$MODPATH/tools/fontxml.awk" 0 0 0644
-chmod 0755 "$MODPATH/webroot/cgi-bin/exec"
+chmod 0755 "$MODPATH/webroot/cgi-bin/exec" "$MODPATH/webroot/cgi-bin/put" "$MODPATH/webroot/cgi-bin/ping" 2>/dev/null
 
 # 顺带安装配套 App。安装失败绝不能中断模块安装：部分 ROM 会拦截静默安装，
 # 用户仍可在模块卡片的“操作”按钮里重试（action.sh），或手动安装。

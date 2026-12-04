@@ -46,7 +46,8 @@ fi
 for dir in "$MODDIR" /data/adb/modules_update/font-settings; do
   [ -d "$dir" ] || continue
   chmod 0755 "$dir/tools/fontctl.sh" "$dir/tools/fontconfig.sh" \
-    "$dir/webroot/cgi-bin/exec" 2>/dev/null
+    "$dir/webroot/cgi-bin/exec" "$dir/webroot/cgi-bin/put" \
+    "$dir/webroot/cgi-bin/ping" 2>/dev/null
 done
 if [ ! -d "$MODDIR/config/original" ] || [ ! -s "$MODDIR/data/font-configs.list" ]; then
   sh "$MODDIR/tools/fontconfig.sh" prepare >/dev/null 2>&1
@@ -75,7 +76,8 @@ if [ -n "$busybox" ] && [ -x "$MODDIR/webroot/cgi-bin/exec" ]; then
   served_mtime="$(stat -c %Y "$WEBUI_ROOT/index.html" 2>/dev/null)"
   if [ ! -f "$WEBUI_ROOT/index.html" ] || [ "${module_mtime:-0}" -gt "${served_mtime:-0}" ]; then
     cp -af "$MODDIR/webroot/." "$WEBUI_ROOT/" 2>/dev/null
-    chmod 0755 "$WEBUI_ROOT/cgi-bin/exec" 2>/dev/null
+    chmod 0755 "$WEBUI_ROOT/cgi-bin/exec" "$WEBUI_ROOT/cgi-bin/put" \
+      "$WEBUI_ROOT/cgi-bin/ping" 2>/dev/null
     find "$WEBUI_ROOT" -type f \( -name '*.js' -o -name '*.css' -o -name '*.html' \) -exec chmod 0644 {} \; 2>/dev/null
   fi
   (

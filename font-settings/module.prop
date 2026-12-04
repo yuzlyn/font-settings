@@ -1,6 +1,6 @@
 id=font-settings
 name=Font Settings
-version=v2.5.6
-versionCode=256
+version=v2.5.7
+versionCode=257
 author=yuzlyn
 description=适用于 Android 8.0+（含 Android 17 / ColorOS 17）的通用 KernelSU 字体管理模块（Emoji 由用户自备），安装时自动适配系统字体配置，系统升级后会自动重新抓取原始配置。

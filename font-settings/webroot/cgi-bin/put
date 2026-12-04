@@ -1,0 +1,86 @@
+#!/system/bin/sh
+# Raw-binary upload endpoint for the module's local WebUI server (busybox httpd).
+#
+#   POST /cgi-bin/put?role=<chinese|western|emoji>[&mode=reset]
+#
+# The request body is appended verbatim to the pending upload file that
+# `tools/fontctl.sh begin <role> <size>` just created. This is the fast path:
+# no base64 (+33% bytes), no `sh -c` round trip, and no 128 KiB execve
+# argument ceiling, so the WebUI can push multi-megabyte slices per request.
+#
+# Response body is the resulting file size in bytes, which lets the client
+# detect a truncated write instead of discovering it at commit time.
+#
+# The server binds to 127.0.0.1 only, and this endpoint refuses to write
+# unless an upload has already been begun through the regular command
+# bridge, so it is not a standalone arbitrary-write primitive.
+
+# busybox httpd runs CGI with cwd = cgi-bin and $0 = the bare script name, but
+# other hosts may pass a relative or absolute path, so resolve the module root
+# from the script location and verify it by the data directory.
+script_dir=$(dirname "$0" 2>/dev/null)
+[ -d "$script_dir" ] || script_dir=.
+here=$(CDPATH= cd "$script_dir" && pwd)
+[ -n "$here" ] || here=$(pwd)
+MODDIR=$(cd "$here/../.." && pwd)
+[ -n "$MODDIR" ] && [ -d "$MODDIR/data" ] || MODDIR=$(cd "$here/.." && pwd)
+
+respond() {
+  printf 'HTTP/1.1 %s\r\n' "$1"
+  printf 'Content-Type: text/plain; charset=utf-8\r\n'
+  printf 'Access-Control-Allow-Origin: *\r\n'
+  printf 'Cache-Control: no-store\r\n\r\n'
+  printf '%s\n' "$2"
+  exit 0
+}
+
+[ -n "$MODDIR" ] && [ -d "$MODDIR/data" ] || respond "500 Internal Server Error" "module_dir_missing"
+
+set -f
+role=""
+mode="append"
+old_ifs=$IFS
+IFS='&'
+for pair in $QUERY_STRING; do
+  key=${pair%%=*}
+  value=${pair#*=}
+  case "$key" in
+    role) role="$value" ;;
+    mode) mode="$value" ;;
+  esac
+done
+IFS=$old_ifs
+set +f
+
+case "$role" in
+  chinese|western|emoji) ;;
+  *) respond "400 Bad Request" "invalid_role" ;;
+esac
+
+TEMP_FILE="$MODDIR/data/.$role.upload"
+[ -f "$TEMP_FILE" ] || respond "409 Conflict" "no_active_upload"
+
+length="${CONTENT_LENGTH:-}"
+case "$length" in
+  ''|*[!0-9]*) respond "411 Length Required" "missing_content_length" ;;
+esac
+[ "$length" -gt 0 ] || respond "400 Bad Request" "empty_body"
+[ "$length" -le 33554432 ] || respond "413 Payload Too Large" "body_too_large"
+
+[ "$mode" = "reset" ] && : > "$TEMP_FILE"
+
+# One buffered pass instead of the previous `dd bs=1` byte-by-byte loop.
+if command -v head >/dev/null 2>&1; then
+  head -c "$length" >> "$TEMP_FILE" 2>/dev/null \
+    || respond "500 Internal Server Error" "write_failed"
+else
+  dd bs=65536 count=$((length / 65536 + 1)) >> "$TEMP_FILE" 2>/dev/null \
+    || respond "500 Internal Server Error" "write_failed"
+fi
+
+size=$(stat -c %s "$TEMP_FILE" 2>/dev/null)
+case "$size" in
+  ''|*[!0-9]*) respond "500 Internal Server Error" "stat_failed" ;;
+esac
+
+respond "200 OK" "$size"

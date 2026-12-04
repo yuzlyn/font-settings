@@ -4,6 +4,7 @@
  */
 
 import {
+  HTTP_BRIDGE_PORT,
   assertCommand,
   base64ToUtf8,
   bytesToBase64,
@@ -19,6 +20,21 @@ const UPDATE_MODDIR = `/data/adb/modules_update/${MODULE_ID}`;
 /** Largest chunk whose base64 form stays below execve's 128 KiB arg limit. */
 const CHUNK_SIZE = 80 * 1024;
 const MAX_FONT_BYTES = 512 * 1024 * 1024;
+
+/**
+ * Slice size for the raw binary upload endpoint.
+ *
+ * That endpoint receives the bytes as a request body, so it is not bound by the
+ * execve argument ceiling that limits CHUNK_SIZE: a 20 MB CJK font travels in
+ * five requests instead of 256, without base64 and without a shell decode per
+ * chunk.
+ */
+const UPLOAD_SLICE = 4 * 1024 * 1024;
+/** begin/commit rewrite the font configuration and fsync the font file. */
+const UPLOAD_TIMEOUT = 180000;
+
+const HTTP_BRIDGE_BASE = `http://127.0.0.1:${HTTP_BRIDGE_PORT}`;
+let httpBridgeRequest = null;
 
 // The module no longer bundles emoji packs: only the system default and a
 // font the user uploads themselves.
@@ -67,7 +83,7 @@ export async function healModulePermissions() {
   for (const dir of [ACTIVE_MODDIR, UPDATE_MODDIR]) {
     try {
       await exec(
-        `chmod 0755 '${dir}/tools/fontctl.sh' '${dir}/tools/fontconfig.sh' '${dir}/webroot/cgi-bin/exec' 2>/dev/null; echo ok`,
+        `chmod 0755 '${dir}/tools/fontctl.sh' '${dir}/tools/fontconfig.sh' '${dir}/webroot/cgi-bin/exec' '${dir}/webroot/cgi-bin/put' '${dir}/webroot/cgi-bin/ping' 2>/dev/null; echo ok`,
       );
     } catch {
       // The other candidate may not exist; ignore.
@@ -164,20 +180,120 @@ async function appendChunk(role, bytes, compressed) {
   if ((await exec(command)).split(/\r?\n/).at(-1) !== "ok") throw new Error("write_failed");
 }
 
-async function uploadBytes(role, bytes, variable, name, slotName, onProgress) {
+/** One missed chunk used to discard the whole upload; absorb a single hiccup. */
+async function appendChunkWithRetry(role, bytes, compressed) {
+  try {
+    await appendChunk(role, bytes, compressed);
+  } catch (error) {
+    if (String(error?.message || error) === "write_failed") throw error;
+    await appendChunk(role, bytes, compressed);
+  }
+}
+
+/** AbortSignal.timeout is missing on older WebViews. */
+function timeoutSignal(timeoutMs) {
+  if (typeof AbortSignal === "function" && typeof AbortSignal.timeout === "function") {
+    return AbortSignal.timeout(timeoutMs);
+  }
+  const controller = new AbortController();
+  window.setTimeout(() => controller.abort(), timeoutMs);
+  return controller.signal;
+}
+
+/**
+ * Whether the module's own busybox server answers.
+ *
+ * Only that server can carry a raw binary body, so uploads prefer it even when
+ * a WebUI host injected `window.ksu`: the injected bridge has to pass every
+ * chunk as a shell argument. A failed probe is not cached, so a server that
+ * starts later is picked up by the next upload.
+ */
+export function probeHttpBridge() {
+  if (!httpBridgeRequest) {
+    httpBridgeRequest = fetch(`${HTTP_BRIDGE_BASE}/cgi-bin/ping`, {
+      cache: "no-store",
+      signal: timeoutSignal(2500),
+    })
+      .then((response) => (response.ok ? response.text() : ""))
+      .then((text) => String(text).trim() === "ok")
+      .catch(() => false)
+      .then((ready) => {
+        if (!ready) httpBridgeRequest = null;
+        return ready;
+      });
+  }
+  return httpBridgeRequest;
+}
+
+async function appendSliceHttp(role, bytes) {
+  const response = await fetch(`${HTTP_BRIDGE_BASE}/cgi-bin/put?role=${role}&mode=append`, {
+    method: "POST",
+    headers: { "Content-Type": "text/plain;charset=UTF-8" },
+    body: bytes,
+    cache: "no-store",
+    signal: timeoutSignal(UPLOAD_TIMEOUT),
+  });
+  const text = (await response.text()).trim();
+  if (!response.ok) throw new Error(text || `http_upload_failed_${response.status}`);
+  const written = Number(text);
+  if (!Number.isFinite(written)) throw new Error("write_failed");
+  return written;
+}
+
+/** Fast path: raw slices into cgi-bin/put, one request per 4 MiB. */
+async function streamSlicesHttp(role, bytes, onProgress) {
+  for (let offset = 0; offset < bytes.byteLength; offset += UPLOAD_SLICE) {
+    const end = Math.min(offset + UPLOAD_SLICE, bytes.byteLength);
+    const written = await appendSliceHttp(role, bytes.subarray(offset, end));
+    if (written !== end) throw new Error("write_failed");
+    onProgress?.(end / bytes.byteLength);
+  }
+}
+
+/** Fallback: base64 chunks through the bridge, capped by the argv limit. */
+async function streamSlicesBridge(role, bytes, onProgress) {
   const clientCompress = typeof CompressionStream === "function";
   if (clientCompress) await probeShellCapabilities();
   const compressed = clientCompress && shellGzipAvailable;
-  assertCommand(await exec(`${fontctl} begin ${role} ${bytes.byteLength}`), "begin");
   for (let offset = 0; offset < bytes.byteLength; offset += CHUNK_SIZE) {
     const end = Math.min(offset + CHUNK_SIZE, bytes.byteLength);
-    await appendChunk(role, bytes.subarray(offset, end), compressed);
+    await appendChunkWithRetry(role, bytes.subarray(offset, end), compressed);
     onProgress?.(end / bytes.byteLength);
+  }
+}
+
+function isTransportError(error) {
+  if (error instanceof TypeError) return true;
+  return /^(http_upload_failed_|write_failed|Failed to fetch|NetworkError|AbortError|TimeoutError|bridge_timeout|command_failed_\d+)/i.test(
+    String(error?.message || error),
+  );
+}
+
+async function beginUpload(role, size) {
+  assertCommand(await exec(`${fontctl} begin ${role} ${size}`, { timeout: UPLOAD_TIMEOUT }), "begin");
+}
+
+async function uploadBytes(role, bytes, variable, name, slotName, onProgress) {
+  const useHttp = await probeHttpBridge();
+  await beginUpload(role, bytes.byteLength);
+  if (useHttp) {
+    try {
+      await streamSlicesHttp(role, bytes, onProgress);
+    } catch (error) {
+      if (!isTransportError(error)) throw error;
+      // The server can die or be blocked mid-upload; restart on the bridge and
+      // truncate the partial file through begin.
+      onProgress?.(0);
+      await beginUpload(role, bytes.byteLength);
+      await streamSlicesBridge(role, bytes, onProgress);
+    }
+  } else {
+    await streamSlicesBridge(role, bytes, onProgress);
   }
   const finish = slotName
     ? `${fontctl} replace ${role} ${slotName} ${bytes.byteLength} ${variable} ${name}`
     : `${fontctl} commit ${role} ${bytes.byteLength} ${variable} ${name}`;
-  assertCommand(await exec(finish), slotName ? "replace" : "commit");
+  assertCommand(await exec(finish, { timeout: UPLOAD_TIMEOUT }), slotName ? "replace" : "commit");
 }
 
 /** Minimal File-like wrapper so in-memory bytes reuse the file pipeline. */
