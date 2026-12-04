@@ -15,16 +15,6 @@
 # unless an upload has already been begun through the regular command
 # bridge, so it is not a standalone arbitrary-write primitive.
 
-# busybox httpd runs CGI with cwd = cgi-bin and $0 = the bare script name, but
-# other hosts may pass a relative or absolute path, so resolve the module root
-# from the script location and verify it by the data directory.
-script_dir=$(dirname "$0" 2>/dev/null)
-[ -d "$script_dir" ] || script_dir=.
-here=$(CDPATH= cd "$script_dir" && pwd)
-[ -n "$here" ] || here=$(pwd)
-MODDIR=$(cd "$here/../.." && pwd)
-[ -n "$MODDIR" ] && [ -d "$MODDIR/data" ] || MODDIR=$(cd "$here/.." && pwd)
-
 respond() {
   printf 'HTTP/1.1 %s\r\n' "$1"
   printf 'Content-Type: text/plain; charset=utf-8\r\n'
@@ -33,8 +23,6 @@ respond() {
   printf '%s\n' "$2"
   exit 0
 }
-
-[ -n "$MODDIR" ] && [ -d "$MODDIR/data" ] || respond "500 Internal Server Error" "module_dir_missing"
 
 set -f
 role=""
@@ -57,15 +45,37 @@ case "$role" in
   *) respond "400 Bad Request" "invalid_role" ;;
 esac
 
-TEMP_FILE="$MODDIR/data/.$role.upload"
-[ -f "$TEMP_FILE" ] || respond "409 Conflict" "no_active_upload"
-
 length="${CONTENT_LENGTH:-}"
 case "$length" in
   ''|*[!0-9]*) respond "411 Length Required" "missing_content_length" ;;
 esac
 [ "$length" -gt 0 ] || respond "400 Bad Request" "empty_body"
 [ "$length" -le 33554432 ] || respond "413 Payload Too Large" "body_too_large"
+
+# Locate the directory that actually holds the pending file. `fontctl begin`
+# creates it, so its location is authoritative: the WebUI is served either from
+# the module itself or from the stable copy at /data/adb/font-settings/webui,
+# and a staged update lives under modules_update. Newest wins if a stale file
+# was left behind in more than one place.
+script_dir=$(dirname "$0" 2>/dev/null)
+[ -d "$script_dir" ] || script_dir=.
+here=$(CDPATH= cd "$script_dir" && pwd)
+[ -n "$here" ] || here=$(pwd)
+
+TEMP_FILE=""
+newest=0
+for base in "$here/../.." "$here/.." \
+  /data/adb/modules/font-settings /data/adb/modules_update/font-settings; do
+  candidate="$base/data/.$role.upload"
+  [ -f "$candidate" ] || continue
+  stamp=$(stat -c %Y "$candidate" 2>/dev/null)
+  case "$stamp" in ''|*[!0-9]*) stamp=0 ;; esac
+  if [ "$stamp" -ge "$newest" ]; then
+    newest=$stamp
+    TEMP_FILE="$candidate"
+  fi
+done
+[ -n "$TEMP_FILE" ] || respond "409 Conflict" "no_active_upload"
 
 [ "$mode" = "reset" ] && : > "$TEMP_FILE"
 
