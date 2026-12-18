@@ -32,3 +32,7 @@ Verify the signing certificate with `apksigner verify --verbose --print-certs` b
 `FontModel` serializes operations. `RootShell` provides bounded output, a timeout and a binary stdin pipe. `Module` probes the active and staged core, checks the embedded archive digest after transfer and invokes the detected manager. Editing is unavailable while a core is staged. Reboot remains a separate confirmed action. An old core can run its original services until restarted.
 
 `tests/single-apk-test.py` uses temporary directories, fixture ROMs and simulated manager commands. It checks the packaged payload, migration, integrity checks, slot ordering and upload handling. It does not reboot or modify a phone. To verify a device installation, compare its pre-upgrade and staged lists, reboot manually when safe, then inspect the active version and font diagnostics.
+
+### 獨立診斷版
+
+在 `android` 目錄執行 `bash gradlew -PfontDiagnostics :app:assembleRelease`。使用相同簽章設定，輸出到相同的 release 目錄，請分開保存兩個 APK。診斷版的套件名稱為 `io.github.yuzlyn.fontsettings.diagnostics`，使用專用入口及唯讀腳本，沒有內建核心。詳見[日誌提交說明](../FONT-DIAGNOSTICS.md)。

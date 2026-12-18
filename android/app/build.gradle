@@ -7,17 +7,19 @@ def signingHome = System.getenv('FONT_SETTINGS_SIGNING_DIR')
 def localSigning = signingHome ? file(signingHome) : new File(System.getProperty('user.home'), '.local/share/font-settings-signing')
 def useLocalSigning = !System.getenv('FONT_SETTINGS_KEYSTORE') && new File(localSigning, 'release.p12').isFile()
 
+def diagnostic = project.hasProperty('fontDiagnostics')
+
 android {
     namespace "io.github.yuzlyn.fontsettings"
     compileSdk 37
     buildFeatures { compose true; buildConfig true }
 
     defaultConfig {
-        applicationId "io.github.yuzlyn.fontsettings"
+        applicationId diagnostic ? "io.github.yuzlyn.fontsettings.diagnostics" : "io.github.yuzlyn.fontsettings"
         minSdk 26
         targetSdk 37
         versionCode 300
-        versionName "3.0.0"
+        versionName diagnostic ? "3.0.0-diag.1" : "3.0.0"
     }
 
     signingConfigs {
@@ -84,5 +86,13 @@ def coreZip = tasks.register('coreZip', Zip) {
         assert props.version == 'v' + android.defaultConfig.versionName
     }
 }
-android.sourceSets.main.assets.srcDir(layout.buildDirectory.dir('generated/coreAssets').get().asFile)
-preBuild.dependsOn(coreZip)
+if (diagnostic) {
+    android.sourceSets.main {
+        manifest.srcFile 'src/diagnostic/AndroidManifest.xml'
+        kotlin.srcDir 'src/diagnostic/java'
+        assets.setSrcDirs(['src/diagnostic/assets'])
+    }
+} else {
+    android.sourceSets.main.assets.srcDir(layout.buildDirectory.dir('generated/coreAssets').get().asFile)
+    preBuild.dependsOn(coreZip)
+}
