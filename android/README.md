@@ -1,86 +1,34 @@
-# Font Settings App
+# Font Settings for Android
 
-A thin Android front-end for the `font-settings` KernelSU module. The module still
-does the systemless font mounting; this app only replaces the KernelSU manager's
-WebUI host with a standalone APK:
+Build with JDK 17, Android SDK 37 and the included wrapper. Keep `font-settings/` next to `android/`. Gradle bundles the font core as `assets/font-settings.zip` and checks the version against `module.prop`. The distribution consists of one APK. Never bundle the APK inside the core.
 
-- loads the **installed module's own WebUI** (so the UI always matches the
-  module version),
-- prefers the module's loopback WebUI server (`http://127.0.0.1:7125`), which
-  already executes as root, so the app itself needs **no su grant**,
-- falls back to a root-copied `file://` bundle plus a `window.ksu.exec` bridge
-  when that server is unavailable,
-- provides the system file picker for `.ttf` selection.
+## Signing
 
-> This is the "option C" shape: the module is still required. It does **not**
-> mount fonts by itself, so it cannot replace the module.
+Keep the original signing identity for subsequent releases. The default private directory is `~/.local/share/font-settings-signing/` on the Gradle host. Override it with `FONT_SETTINGS_SIGNING_DIR` when using a different build host. It must contain `release.p12` (PKCS12, alias `font-settings`) and `password` (a single line). Back up the keystore and its password securely, separately from the APK and source tree. Do not commit either file.
 
-## Why a module is still needed
+For an external keystore, set `FONT_SETTINGS_KEYSTORE`, `FONT_SETTINGS_KEY_ALIAS`, `FONT_SETTINGS_STORE_PASSWORD` and `FONT_SETTINGS_KEY_PASSWORD` through a private build environment. These settings take priority. Without a configured signing key the direct Gradle build uses a debug signature for local testing. The PowerShell distribution script requires a signing key unless explicitly invoked with `-TestBuild`.
 
-System font replacement happens before `system_server` starts: `/system/fonts/*`
-and `/system/etc/fonts*.xml` must be overlaid at boot. KernelSU's module
-mechanism already does that reliably (and handles OTA, SELinux and namespace
-details). Doing the same from an app would need a boot-time script and a custom
-mount layer, which is a different project ("option A").
+From the repository root on Windows, run `./package-font-settings.ps1`. For a Windows build against the signing directory in WSL, set the path first in PowerShell, replacing the distribution name if needed.
 
-## How it works
-
-1. `MainActivity` probes `http://127.0.0.1:7125/index.html`. When the module's
-   `service.sh` server answers, the page is loaded straight from it: the WebUI
-   detects the HTTP transport on its own and every write goes through the
-   module's root CGI. No su prompt, and the rendering is identical to a browser.
-2. Otherwise it runs `su -c id`. If root is missing it shows a retry dialog.
-3. It looks for `webroot/index.html` in
-   `/data/adb/modules_update/font-settings` (pending update) or
-   `/data/adb/modules/font-settings` (active), with the legacy
-   `font_setting_coloros16` id as a fallback.
-4. It copies that `webroot/` into the app cache via root, `chown`s it to the app
-   uid and runs `restorecon`, then loads `file://…/index.html`.
-5. `RootBridge` implements `window.ksu.exec(command, optionsJson, callbackName)`:
-   each call runs `su -c <command>` on a worker thread and invokes the JS
-   callback with `(exitCode, stdout, stderr)`.
-6. `WebChromeClient.onShowFileChooser` forwards the WebUI's `<input type=file>`
-   to the system picker.
-
-Merged stdout/stderr is capped at 8 MB so a runaway command cannot blow up the
-WebView bridge; the WebUI's own `base64` path-import is far below that in normal
-use (the picker flow streams 80 KB chunks instead).
-
-## Build
-
-Requirements: JDK 17, Android SDK with platform 37 and build-tools 37.
-
-```sh
-cd android
-# local.properties must point at your SDK:
-#   sdk.dir=/path/to/Android/Sdk
-gradle :app:assembleDebug     # debug build
-gradle :app:assembleRelease   # currently signed with the debug key
+```powershell
+$env:FONT_SETTINGS_SIGNING_DIR = (wsl.exe wslpath -w /home/yuzlyn/.local/share/font-settings-signing).Trim()
+./package-font-settings.ps1
 ```
 
-The project intentionally has **no AndroidX/Kotlin dependencies**, so it builds
-offline against the platform SDK alone.
+On Linux, build and test from the repository root.
 
-## Release signing
+```sh
+(cd android && bash gradlew :app:assembleRelease)
+node tests/font-isolation-test.cjs
+node tests/android-font-prepare-test.cjs
+TMPDIR=/tmp sh tests/fontconfig-test.sh
+python3 tests/single-apk-test.py android/app/build/outputs/apk/release/app-release.apk
+```
 
-`app/build.gradle` currently signs `release` with the debug keystore so the APK
-is installable. Replace `signingConfig signingConfigs.debug` with a private
-keystore before publishing; never ship the debug key.
+Verify the signing certificate with `apksigner verify --verbose --print-certs` before distribution. The v3.0.0 release certificate SHA-256 is `cc0e215ec9d44ee6ca35feda7da0f6bcb0ff65cfdf09f49bccf900736c26223d`.
 
-## Compatibility
+## Device behavior
 
-- `minSdk 26`, `targetSdk 37` (Android 8.0 – Android 17).
-- Works with the v2.3.x and v2.5.x WebUI: both use the same
-  `window.ksu.exec(command, options, callback)` contract.
-- The module must be installed and enabled; the app only manages it.
+`FontModel` serializes operations. `RootShell` provides bounded output, a timeout and a binary stdin pipe. `Module` probes the active and staged core, checks the embedded archive digest after transfer and invokes the detected manager. Editing is unavailable while a core is staged. Reboot remains a separate confirmed action. An old core can run its original services until restarted.
 
-## Security notes
-
-- The JS bridge executes arbitrary `su` commands. The page is loaded from the
-  installed module's own `webroot`, so only a trusted module can drive it. Do
-  not point the loader at user-writable locations.
-- No network permission is requested and no remote content is loaded.
-
-## License
-
-GPL-3.0, same as the rest of this repository. See `../LICENSE`.
+`tests/single-apk-test.py` uses temporary directories, fixture ROMs and simulated manager commands. It checks the packaged payload, migration, integrity checks, slot ordering and upload handling. It does not reboot or modify a phone. To verify a device installation, compare its pre-upgrade and staged lists, reboot manually when safe, then inspect the active version and font diagnostics.

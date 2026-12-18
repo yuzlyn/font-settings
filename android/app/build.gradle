@@ -1,22 +1,49 @@
 apply plugin: "com.android.application"
+apply plugin: "org.jetbrains.kotlin.plugin.compose"
+
+// Keep the signing identity outside the checkout. The optional directory
+// contains an owner-only PKCS12 file and its password on a single line.
+def signingHome = System.getenv('FONT_SETTINGS_SIGNING_DIR')
+def localSigning = signingHome ? file(signingHome) : new File(System.getProperty('user.home'), '.local/share/font-settings-signing')
+def useLocalSigning = !System.getenv('FONT_SETTINGS_KEYSTORE') && new File(localSigning, 'release.p12').isFile()
 
 android {
     namespace "io.github.yuzlyn.fontsettings"
     compileSdk 37
+    buildFeatures { compose true; buildConfig true }
 
     defaultConfig {
         applicationId "io.github.yuzlyn.fontsettings"
         minSdk 26
         targetSdk 37
-        versionCode 8
-        versionName "1.2.0"
+        versionCode 300
+        versionName "3.0.0"
     }
 
+    signingConfigs {
+        if (useLocalSigning) {
+            distribution {
+                storeFile new File(localSigning, 'release.p12')
+                storePassword new File(localSigning, 'password').text.trim()
+                keyAlias 'font-settings'
+                keyPassword storePassword
+                storeType 'PKCS12'
+            }
+        } else if (System.getenv('FONT_SETTINGS_KEYSTORE')) {
+            distribution {
+                storeFile file(System.getenv('FONT_SETTINGS_KEYSTORE'))
+                storePassword System.getenv('FONT_SETTINGS_STORE_PASSWORD')
+                keyAlias System.getenv('FONT_SETTINGS_KEY_ALIAS')
+                keyPassword System.getenv('FONT_SETTINGS_KEY_PASSWORD')
+            }
+        }
+    }
     buildTypes {
         release {
-            // TODO: replace with a private signing config before publishing.
-            signingConfig signingConfigs.debug
-            minifyEnabled false
+            signingConfig signingConfigs.findByName('distribution') ?: signingConfigs.debug
+            minifyEnabled true
+            shrinkResources true
+            proguardFiles getDefaultProguardFile("proguard-android-optimize.txt"), "proguard-rules.pro"
         }
     }
 
@@ -29,3 +56,33 @@ android {
         abortOnError false
     }
 }
+
+dependencies {
+    implementation platform('androidx.compose:compose-bom:2026.02.01')
+    implementation "org.jetbrains.kotlinx:kotlinx-coroutines-android:1.10.2"
+    implementation "androidx.documentfile:documentfile:1.0.1"
+    implementation 'androidx.activity:activity-compose:1.13.0'
+    implementation 'androidx.lifecycle:lifecycle-viewmodel-compose:2.10.0'
+    implementation 'androidx.compose.foundation:foundation'
+    implementation 'io.github.feice11:mochi-compose:0.5.0'
+    implementation 'io.github.feice11:mochi-icons:0.5.0'
+}
+
+// Only the application contains the core. Never include a nested APK or webroot.
+def coreZip = tasks.register('coreZip', Zip) {
+    from('../../font-settings') {
+        include 'module.prop', '*.sh', 'tools/*.sh', 'tools/*.awk', 'data/*', 'system/fonts/*.ttf'
+    }
+    archiveFileName = 'font-settings.zip'
+    destinationDirectory = layout.buildDirectory.dir('generated/coreAssets')
+    preserveFileTimestamps = false
+    reproducibleFileOrder = true
+    doFirst {
+        def props = new Properties()
+        file('../../font-settings/module.prop').withInputStream { props.load(it) }
+        assert props.id == 'font-settings' && props.versionCode == android.defaultConfig.versionCode.toString()
+        assert props.version == 'v' + android.defaultConfig.versionName
+    }
+}
+android.sourceSets.main.assets.srcDir(layout.buildDirectory.dir('generated/coreAssets').get().asFile)
+preBuild.dependsOn(coreZip)

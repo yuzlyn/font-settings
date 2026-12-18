@@ -38,8 +38,8 @@ function emit_family(    header, block, role, indent, i, j, opening, weight,
   header = ""
   block = ""
   for (i = 1; i <= family_count; i++) {
-    block = block " " family_lines[i]
-    if (header !~ />/) header = header " " family_lines[i]
+    block = block " " active[i]
+    if (header !~ />/) header = header " " active[i]
   }
   gsub(/[\r\n\t]+/, " ", header)
   sub(/^[[:space:]]*/, "", header)
@@ -57,11 +57,11 @@ function emit_family(    header, block, role, indent, i, j, opening, weight,
   nslot = 0
   i = 1
   while (i <= family_count) {
-    if (family_lines[i] ~ /<font([[:space:]>])/) {
-      opening = family_lines[i]
+    if (active[i] ~ /<font([[:space:]>])/) {
+      opening = active[i]
       j = i + 1
       while (j <= family_count && opening !~ />/) {
-        opening = opening " " family_lines[j]
+        opening = opening " " active[j]
         j++
       }
       gsub(/[\r\n\t]+/, " ", opening)
@@ -73,7 +73,7 @@ function emit_family(    header, block, role, indent, i, j, opening, weight,
       slot_weight[nslot] = weight
       slot_style[nslot] = attribute(opening, "style")
       slot_fallback[nslot] = attribute(opening, "fallbackFor")
-      while (i <= family_count && family_lines[i] !~ /<\/font>/) i++
+      while (i <= family_count && active[i] !~ /<\/font>/) i++
       i++
     } else {
       i++
@@ -179,15 +179,30 @@ BEGIN {
 }
 
 {
-  if (!in_family && $0 ~ /<family([[:space:]>])/) {
+  # ROMs often keep entire alternative family sets inside XML comments.
+  # Keep the original text for output, but only scan active markup. Join
+  # multiline comments so a boundary beside a real family stays balanced.
+  scan = $0
+  while ((start = index(scan, "<!--")) > 0) {
+    tail = substr(scan, start + 4)
+    while (!index(tail, "-->")) {
+      if ((getline extra) <= 0) exit 1
+      $0 = $0 "\n" extra
+      tail = tail "\n" extra
+    }
+    scan = substr(scan, 1, start - 1) substr(tail, index(tail, "-->") + 3)
+  }
+  if (!in_family && scan ~ /<family([[:space:]>])/) {
     in_family = 1
     family_count = 0
   }
 
   if (in_family) {
     family_lines[++family_count] = $0
-    if ($0 ~ /<\/family>/) {
+    active[family_count] = scan
+    if (scan ~ /<\/family>/) {
       emit_family()
+      delete active
       delete family_lines
       family_count = 0
       in_family = 0

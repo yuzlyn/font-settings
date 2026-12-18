@@ -1,0 +1,16 @@
+<familyset>
+    <family name="sans-serif">
+        <font weight="400" postScriptName="Roboto-Regular" supportedAxes="wght,ital">Roboto.ttf</font>
+        <font weight="700">Roboto-Bold.ttf</font>
+    </family>
+    <family name="serif"><font>NotoSerif-Regular.ttf</font></family>
+    <!--
+    <family lang="zh-Hans"><font>Unused.ttf</font></family>
+    -->
+    <family lang="zh-Hans">
+        <!-- <font weight="700">UnusedBold.ttf</font> -->
+        <font weight="400" index="2">NotoSansCJK-Regular.ttc</font>
+    </family>
+    <family lang="ja"><font index="0">NotoSansCJK-Regular.ttc</font></family>
+    <family lang="und-Zsye"><font>NotoColorEmoji.ttf</font></family>
+</familyset>

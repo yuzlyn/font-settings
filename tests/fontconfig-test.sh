@@ -20,9 +20,10 @@ printf '1\n' > "$MODULE_DIR/data/western.variable"
 printf '80\n' > "$MODULE_DIR/data/western.size"
 # Placeholder slot files: read_role_chain only keeps fonts whose file still
 # exists, mirroring the real module where removing a font deletes the file.
-: > "$MODULE_DIR/system/fonts/FontSettingChinese.ttf"
-: > "$MODULE_DIR/system/fonts/FontSettingWestern.ttf"
+printf dummy > "$MODULE_DIR/system/fonts/FontSettingChinese.ttf"
+printf dummy > "$MODULE_DIR/system/fonts/FontSettingWestern.ttf"
 
+printf '0\n' > "$MODULE_DIR/data/fallback"
 FONT_CONFIG_ROOT="$TEST_DIR/fontconfig-fixture" sh "$MODULE_DIR/tools/fontconfig.sh" prepare >/dev/null
 
 SYSTEM_OUTPUT="$MODULE_DIR/system/etc/fonts.xml"
@@ -30,9 +31,9 @@ EXT_OUTPUT="$MODULE_DIR/system/system_ext/etc/fonts_base.xml"
 PRODUCT_OUTPUT="$MODULE_DIR/system/product/etc/fonts_customization.xml"
 
 [ "$(grep -c 'FontSettingWestern.ttf' "$SYSTEM_OUTPUT")" -eq 2 ]
-[ "$(grep -c 'FontSettingChinese.ttf' "$SYSTEM_OUTPUT")" -eq 1 ]
-[ "$(grep -c 'FontSettingWestern.ttf' "$EXT_OUTPUT")" -eq 1 ]
-[ "$(grep -c 'FontSettingChinese.ttf' "$PRODUCT_OUTPUT")" -eq 1 ]
+[ "$(grep -c 'FontSettingChinese.ttf' "$SYSTEM_OUTPUT")" -eq 9 ]
+[ "$(grep -c 'FontSettingWestern.ttf' "$EXT_OUTPUT")" -eq 9 ]
+[ "$(grep -c 'FontSettingChinese.ttf' "$PRODUCT_OUTPUT")" -eq 9 ]
 grep -q 'NotoSerif-Regular.ttf' "$SYSTEM_OUTPUT"
 grep -q 'lang="ja"' "$SYSTEM_OUTPUT"
 grep -q 'NotoSansCJK-Regular.ttc' "$SYSTEM_OUTPUT"
@@ -63,8 +64,8 @@ printf '300\n' > "$MODULE_DIR/data/chinese.weight"
 FONT_CONFIG_ROOT="$TEST_DIR/fontconfig-fixture" sh "$MODULE_DIR/tools/fontconfig.sh" apply >/dev/null
 grep -q '<axis tag="wght" stylevalue="900"/>' "$SYSTEM_OUTPUT"
 grep -q '<axis tag="wght" stylevalue="300"/>' "$SYSTEM_OUTPUT"
-# The unshifted 700 slot must survive when only the 400 slot moves to 700.
-[ "$(grep -c '<axis tag="wght" stylevalue="700"/>' "$SYSTEM_OUTPUT")" -eq 1 ]
+# Western 400 shifts to 700 and Chinese 800 shifts to 700.
+[ "$(grep -c '<axis tag="wght" stylevalue="700"/>' "$SYSTEM_OUTPUT")" -eq 2 ]
 
 # Non-numeric weight values fall back to the identity.
 printf 'abc\n' > "$MODULE_DIR/data/western.weight"
@@ -72,7 +73,27 @@ printf 'abc\n' > "$MODULE_DIR/data/chinese.weight"
 FONT_CONFIG_ROOT="$TEST_DIR/fontconfig-fixture" sh "$MODULE_DIR/tools/fontconfig.sh" apply >/dev/null
 grep -q '<axis tag="wght" stylevalue="400"/>' "$SYSTEM_OUTPUT"
 grep -q '<axis tag="wght" stylevalue="700"/>' "$SYSTEM_OUTPUT"
-! grep -q '<axis tag="wght" stylevalue="900"/>' "$SYSTEM_OUTPUT"
+grep -q '<axis tag="wght" stylevalue="900"/>' "$SYSTEM_OUTPUT"
+[ "$(cat "$MODULE_DIR/data/chinese.targets")" = 2 ]
+grep -q 'Unused.ttf' "$SYSTEM_OUTPUT"
+
+# A stale backup must not override an explicit empty or unusable list.
+: > "$MODULE_DIR/system/fonts/FontSettingChinese-1.ttf"
+for entry in '' 'FontSettingWestern.ttf 1 abc' 'FontSettingChinese-1.ttf 1 abc'; do
+  printf '%s' "$entry" > "$MODULE_DIR/data/chinese.list"
+  FONT_CONFIG_ROOT="$TEST_DIR/fontconfig-fixture" sh "$MODULE_DIR/tools/fontconfig.sh" apply >/dev/null
+  grep -q 'index="2">NotoSansCJK-Regular.ttc' "$SYSTEM_OUTPUT"
+  ! grep -q 'FontSettingChinese' "$SYSTEM_OUTPUT"
+  cmp -s "$PRODUCT_OUTPUT" "$TEST_DIR/fontconfig-fixture/product/etc/fonts_customization.xml"
+done
+rm "$MODULE_DIR/data/chinese.list"
+
+# Default settings keep stock CJK behind the custom chain.
+rm "$MODULE_DIR/data/fallback"
+FONT_CONFIG_ROOT="$TEST_DIR/fontconfig-fixture" sh "$MODULE_DIR/tools/fontconfig.sh" apply >/dev/null
+grep -q 'FontSettingChinese.ttf' "$SYSTEM_OUTPUT"
+grep -q 'index="2">NotoSansCJK-Regular.ttc' "$SYSTEM_OUTPUT"
+[ "$(grep -c '<family name="sans-serif">' "$SYSTEM_OUTPUT")" -eq 1 ]
 
 # Removing every font must restore the original system configuration
 # verbatim: once the slot files are gone, the chain is empty and the
@@ -94,7 +115,7 @@ cmp -s "$PRODUCT_OUTPUT" "$TEST_DIR/fontconfig-fixture/product/etc/fonts_customi
 
 # One role emptied while the other still carries fonts: the emptied role goes
 # back to system defaults, the other role is still adapted.
-: > "$MODULE_DIR/system/fonts/FontSettingWestern.ttf"
+printf dummy > "$MODULE_DIR/system/fonts/FontSettingWestern.ttf"
 printf 'FontSettingWestern.ttf 1 Q2Flc2l1bVZGLVVwcmlnaHQudHRm\n' > "$MODULE_DIR/data/western.list"
 FONT_CONFIG_ROOT="$TEST_DIR/fontconfig-fixture" sh "$MODULE_DIR/tools/fontconfig.sh" apply >/dev/null
 ! grep -q 'FontSettingChinese' "$SYSTEM_OUTPUT"

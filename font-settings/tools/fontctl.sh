@@ -24,7 +24,12 @@ fail() {
 sync_backup() {
   mkdir -p "$BACKUP_DIR/fonts" "$BACKUP_DIR/data" 2>/dev/null || return 0
   for font in "$SYSTEM_FONT_DIR"/FontSetting*.ttf; do
-    [ -f "$font" ] && cp -af "$font" "$BACKUP_DIR/fonts/" 2>/dev/null
+    [ -f "$font" ] || continue
+    saved="$BACKUP_DIR/fonts/${font##*/}"
+    # Settings changes should not rewrite hundreds of MiB of unchanged fonts.
+    if [ "$font" != "${changed_font:-}" ] && [ -s "$saved" ] &&
+       [ "$(stat -c '%s:%Y' "$font")" = "$(stat -c '%s:%Y' "$saved")" ]; then continue; fi
+    cp -af "$font" "$saved.new" && mv -f "$saved.new" "$saved" || fail "backup_failed"
   done
   for target in "$DATA_DIR"/*.list "$DATA_DIR"/*.b64 "$DATA_DIR"/*.variable \
     "$DATA_DIR"/western.size "$DATA_DIR"/chinese.weight "$DATA_DIR"/western.weight \
@@ -81,7 +86,7 @@ migrate_role() {
   role="$1"
   case "$role" in chinese|western) ;; *) return 0 ;; esac
   role_paths "$role"
-  [ -s "$LIST_FILE" ] && return 0
+  [ -f "$LIST_FILE" ] && return 0
 
   legacy="FontSettingChinese.ttf"
   [ "$role" = western ] && legacy="FontSettingWestern.ttf"
@@ -424,11 +429,13 @@ commit_upload() {
   fi
 
   migrate_role "$role"
+  [ "$(wc -l < "$LIST_FILE")" -lt 8 ] || fail "too_many_fonts"
   slot="$(next_slot "$role")"
   [ -n "$slot" ] || fail "too_many_fonts"
 
   mkdir -p "$SYSTEM_FONT_DIR" || fail "mkdir_failed"
   mv -f "$TEMP_FILE" "$SYSTEM_FONT_DIR/$slot" || fail "save_failed"
+  changed_font="$SYSTEM_FONT_DIR/$slot"
   chmod 0644 "$SYSTEM_FONT_DIR/$slot"
   printf '%s %s %s\n' "$slot" "$variable" "$name_b64" >> "$LIST_FILE" || fail "chain_save_failed"
   chmod 0644 "$LIST_FILE"
@@ -544,6 +551,7 @@ replace_font() {
   fi
 
   mv -f "$TEMP_FILE" "$SYSTEM_FONT_DIR/$name" || fail "save_failed"
+  changed_font="$SYSTEM_FONT_DIR/$name"
   chmod 0644 "$SYSTEM_FONT_DIR/$name"
   mv -f "$tmp" "$LIST_FILE" || fail "chain_save_failed"
   chmod 0644 "$LIST_FILE"
@@ -614,7 +622,7 @@ case "$1" in
   abort) abort_upload "$2" ;;
   remove) remove_font "$2" "$3" ;;
   replace) replace_font "$2" "$3" "$4" "$5" "$6" ;;
-  reorder) reorder_fonts "$2" "$3" "$4" "$5" "$6" "$7" "$8" "$9" ;;
+  reorder) shift; reorder_fonts "$@" ;;
   western-size) set_western_size "$2" ;;
   weight-set) set_font_weight "$2" "$3" ;;
   fallback-set) set_fallback "$2" ;;

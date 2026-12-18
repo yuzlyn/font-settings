@@ -60,16 +60,14 @@ read_role_chain() {
   legacy_file="FontSettingChinese.ttf"
   [ "$role" = "chinese" ] || legacy_file="FontSettingWestern.ttf"
 
-  if [ -s "$list_file" ]; then
-    while IFS= read -r entry; do
-      set -- $entry
-      name="$1"
-      var="$2"
+  if [ -f "$list_file" ]; then
+    while read -r name var label || [ -n "$name" ]; do
       case "$name" in
-        FontSettingChinese.ttf|FontSettingChinese-[0-9]*.ttf|FontSettingWestern.ttf|FontSettingWestern-[0-9]*.ttf) ;;
+        */*|*[!A-Za-z0-9._-]*) continue ;;
+        "$legacy_file"|"${legacy_file%.ttf}"-[0-9]*.ttf) ;;
         *) continue ;;
       esac
-      [ -f "$SYSTEM_FONT_DIR/$name" ] || continue
+      [ -f "$SYSTEM_FONT_DIR/$name" ] && [ -s "$SYSTEM_FONT_DIR/$name" ] || continue
       case "$var" in 0|1) ;; *) var=0 ;; esac
       if [ -n "$CHAIN_FILES" ]; then
         CHAIN_FILES="$CHAIN_FILES,$name"
@@ -79,9 +77,7 @@ read_role_chain() {
         CHAIN_VARS="$var"
       fi
     done < "$list_file"
-  fi
-
-  if [ -z "$CHAIN_FILES" ] && [ -f "$SYSTEM_FONT_DIR/$legacy_file" ]; then
+  elif [ -f "$SYSTEM_FONT_DIR/$legacy_file" ] && [ -s "$SYSTEM_FONT_DIR/$legacy_file" ]; then
     CHAIN_FILES="$legacy_file"
     CHAIN_VARS="$(read_flag "$DATA_DIR/$role.variable")"
   fi
@@ -102,27 +98,15 @@ manifest_ready() {
   done < "$MANIFEST"
 }
 
-# Compares the stored ROM originals with the files currently installed. A system
-# update (ColorOS 16 -> 17) replaces them, and regenerating the overlay from the
-# pre-update copy is what leaves the module pointing at fonts the new build no
-# longer uses.
-configs_stale() {
-  manifest_ready || return 1
-  while IFS= read -r relative; do
-    saved="$ORIGINAL_DIR/$relative"
-    live="$SYSTEM_ROOT/$relative"
-    [ -f "$live" ] || continue
-    cmp -s "$saved" "$live" || return 0
-  done < "$MANIFEST"
-  return 1
-}
-
 capture_one() {
   source="$SYSTEM_ROOT$1"
   relative="$2"
   saved="$ORIGINAL_DIR/$relative"
   [ -f "$source" ] || return 0
 
+  if [ ! -f "$saved" ] && grep -q 'FontSetting' "$source"; then
+    fail "stock_config_unavailable"
+  fi
   if [ -f "$saved" ]; then
     if cmp -s "$saved" "$source"; then
       printf '%s\n' "$relative" >> "$MANIFEST.new" || fail "config_manifest_failed"
@@ -143,10 +127,7 @@ capture_one() {
 }
 
 capture_configs() {
-  if manifest_ready && ! configs_stale; then
-    echo "ok=capture"
-    return 0
-  fi
+  # Re-enumerate even if the old manifest exists. OTA can add font_fallback.xml.
 
   mkdir -p "$ORIGINAL_DIR" "$DATA_DIR" || fail "config_backup_failed"
   : > "$MANIFEST.new" || fail "config_manifest_failed"
@@ -157,14 +138,14 @@ capture_configs() {
   capture_one /system_ext/etc/fonts.xml system_ext/etc/fonts.xml
   capture_one /system_ext/etc/fonts_base.xml system_ext/etc/fonts_base.xml
   capture_one /system_ext/etc/fonts_customization.xml system_ext/etc/fonts_customization.xml
-  if [ ! -f "$ORIGINAL_DIR/system_ext/etc/fonts_base.xml" ]; then
+  if [ ! -f "$SYSTEM_ROOT/system_ext/etc/fonts_base.xml" ]; then
     capture_one /system/system_ext/etc/fonts_base.xml system_ext/etc/fonts_base.xml
   fi
   capture_one /product/etc/fonts.xml product/etc/fonts.xml
   capture_one /product/etc/fonts_customization.xml product/etc/fonts_customization.xml
   capture_one /vendor/etc/fonts.xml vendor/etc/fonts.xml
 
-  [ -f "$ORIGINAL_DIR/etc/fonts.xml" ] || fail "system_fonts_config_missing"
+  grep -qx "etc/fonts.xml" "$MANIFEST.new" || fail "system_fonts_config_missing"
   sort -u "$MANIFEST.new" > "$MANIFEST" || fail "config_manifest_failed"
   rm -f "$MANIFEST.new"
   chmod 0644 "$MANIFEST"

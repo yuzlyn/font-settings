@@ -2,7 +2,7 @@ const assert = require("node:assert/strict");
 const fs = require("node:fs");
 const path = require("node:path");
 
-const isolation = require("../font-settings/webroot/font-isolation.js");
+const isolation = require("../android/app/src/main/assets/font-isolation.js");
 
 function tag(view, offset) {
   return String.fromCharCode(
@@ -158,9 +158,8 @@ function checksum(bytes) {
   return sum;
 }
 
-function verify(sourcePath, requireMixedCoverage = false) {
+function verify(sourcePath, requireMixedCoverage = false, source = new Uint8Array(fs.readFileSync(sourcePath))) {
   const label = path.basename(sourcePath);
-  const source = new Uint8Array(fs.readFileSync(sourcePath));
   const hasLatin = maps(source, 0x41);
   const hasChinese = maps(source, 0x4e2d);
   const originalMappings = mappedCodePoints(source);
@@ -200,7 +199,16 @@ function verify(sourcePath, requireMixedCoverage = false) {
 }
 
 const sourcePath = path.join(__dirname, "..", "font-settings", "system", "fonts", "FontSettingChinese.ttf");
-verify(sourcePath, true);
+// The packaged Chinese font is already isolated. Exercise both the real font
+// and a mixed format-12 cmap without requiring a private, unfiltered font.
+verify(sourcePath);
+const mixed = new Uint8Array(fs.readFileSync(sourcePath));
+const cmap = table(mixed, "cmap");
+const view = new DataView(cmap.buffer, cmap.byteOffset, cmap.byteLength);
+// One Windows UCS-4 record followed by two groups (Latin and CJK).
+[1, 0x3000a, 12, 0xc0000, 40, 0, 2, 0x30, 0x5a, 1, 0x4e2d, 0x4e2d, 50]
+  .forEach((value, i) => view.setUint32(i * 4, value));
+verify("mixed.ttf", true, mixed);
 for (const extraPath of process.argv.slice(2)) verify(path.resolve(extraPath));
 
 console.log("font role isolation: passed");

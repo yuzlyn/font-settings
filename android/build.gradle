@@ -1,13 +1,4 @@
-// The app is a front-end for the installed font-settings KernelSU module.
-// It keeps the module's own WebUI and shell backend, and only supplies the
-// root bridge, file picker and WebView host that the KernelSU manager
-// normally provides.
-buildscript {
-    repositories {
-        google()
-        mavenCentral()
-    }
-    dependencies {
-        classpath "com.android.tools.build:gradle:9.2.1"
-    }
+plugins {
+    id 'com.android.application' version '9.2.1' apply false
+    id 'org.jetbrains.kotlin.plugin.compose' version '2.2.10' apply false
 }
